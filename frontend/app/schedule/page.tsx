@@ -111,22 +111,22 @@ export default function SchedulePage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-1 text-2xl font-bold">Schedule</h1>
+      <h1 className="mb-1 text-2xl font-semibold">Schedule</h1>
       <p className="mb-6 text-sm text-gray-500">
         Run an agent&apos;s task automatically, for example every Monday at 9:00. Times are in India time
         (IST). A schedule only runs while the AgentOS server is running.
       </p>
 
-      {agentsError && <p className="mb-4 text-red-600">{agentsError}</p>}
+      {agentsError && <p className="mb-4 text-clay-700">{agentsError}</p>}
 
       {agents && agents.length === 0 && (
-        <div className="mb-6 rounded bg-white p-6 text-gray-500 shadow-sm">
-          You have no agents yet. <Link href="/agents/new" className="text-blue-600 underline">Create one</Link> first.
+        <div className="mb-6 rounded bg-white p-6 text-gray-500 border border-gray-200">
+          You have no agents yet. <Link href="/agents/new" className="text-leaf-700 underline">Create one</Link> first.
         </div>
       )}
 
       {agents && agents.length > 0 && (
-        <section className="mb-6 rounded bg-white p-4 shadow-sm">
+        <section className="mb-6 rounded bg-white p-4 border border-gray-200">
           <h2 className="mb-3 font-semibold">New schedule</h2>
           <Field label="Agent">
             <Select value={agentId ?? ""} onChange={(e) => setPickedAgent(Number(e.target.value))}>
@@ -166,9 +166,9 @@ export default function SchedulePage() {
         </section>
       )}
 
-      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mb-3 text-sm text-clay-700">{error}</p>}
       {notice && (
-        <p className="mb-3 text-sm text-green-700">
+        <p className="mb-3 text-sm text-leaf-700">
           {notice} <Link href="/runs" className="underline">See runs</Link>
         </p>
       )}
@@ -176,10 +176,10 @@ export default function SchedulePage() {
       <section className="space-y-3">
         {!items && !error && <p className="text-gray-500">Loading...</p>}
         {items && items.length === 0 && (
-          <div className="rounded bg-white p-6 text-center text-gray-500 shadow-sm">No schedules yet.</div>
+          <div className="rounded bg-white p-6 text-center text-gray-500 border border-gray-200">No schedules yet.</div>
         )}
         {items?.map((s) => (
-          <div key={s.id} className="rounded bg-white p-4 shadow-sm">
+          <div key={s.id} className="rounded bg-white p-4 border border-gray-200">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-medium">{s.agent_name}</span>
