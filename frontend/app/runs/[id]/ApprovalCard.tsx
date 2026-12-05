@@ -6,11 +6,11 @@ export function ApprovalCard({
   step, busy, onAnswer,
 }: { step: RunStep; busy: boolean; onAnswer: (approve: boolean) => void }) {
   return (
-    <div className="rounded border border-amber-300 bg-amber-50 p-4">
-      <div className="font-semibold text-amber-900">
+    <div className="rounded border border-blush-300 bg-blush-50 p-4">
+      <div className="font-semibold text-blush-900">
         The agent wants to use {toolLabel(step.tool ?? "a tool")}
       </div>
-      <p className="mt-1 text-sm text-amber-900">
+      <p className="mt-1 text-sm text-blush-900">
         This tool is set to ask first. The run is paused until you answer.
       </p>
       <pre className="mt-3 max-h-48 overflow-auto rounded bg-white p-3 text-xs text-gray-800">

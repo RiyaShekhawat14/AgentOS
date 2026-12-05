@@ -18,8 +18,8 @@ export default function EditAgentPage({ params }: { params: Promise<{ id: string
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Edit agent</h1>
-      {error && <p className="text-red-600">{error}</p>}
+      <h1 className="mb-6 text-2xl font-semibold">Edit agent</h1>
+      {error && <p className="text-clay-600">{error}</p>}
       {!agent && !error && <p className="text-gray-500">Loading...</p>}
       {agent && <AgentForm key={agent.id} initial={agent} />}
       {agent && <AgentFiles agentId={agent.id} />}

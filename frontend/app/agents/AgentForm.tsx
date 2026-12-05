@@ -77,7 +77,7 @@ export default function AgentForm({ initial }: { initial?: Agent }) {
 
   return (
     <form onSubmit={submit} className="max-w-2xl">
-      <section className="mb-6 rounded bg-white p-6 shadow-sm">
+      <section className="mb-6 rounded bg-white p-6 border border-gray-200">
         <h2 className="mb-4 text-lg font-semibold">Basics</h2>
         <Field label="Agent name">
           <Input value={name} onChange={(e) => setName(e.target.value)}
@@ -89,7 +89,7 @@ export default function AgentForm({ initial }: { initial?: Agent }) {
         </Field>
       </section>
 
-      <section className="mb-6 rounded bg-white p-6 shadow-sm">
+      <section className="mb-6 rounded bg-white p-6 border border-gray-200">
         <h2 className="mb-1 text-lg font-semibold">Tools and permissions</h2>
         <p className="mb-4 text-sm text-gray-500">
           Choose what the agent can use. “Ask first” pauses the run until you approve.
@@ -119,7 +119,7 @@ export default function AgentForm({ initial }: { initial?: Agent }) {
         </ul>
       </section>
 
-      {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+      {error && <p className="mb-4 text-sm text-clay-600">{error}</p>}
       <div className="flex gap-3">
         <Button type="submit" disabled={saving}>
           {saving ? "Saving..." : initial ? "Save changes" : "Create agent"}

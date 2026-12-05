@@ -3,13 +3,13 @@ import type { ButtonHTMLAttributes } from "react";
 type Variant = "primary" | "secondary" | "danger";
 
 const base =
-  "inline-flex items-center justify-center rounded px-4 py-2 text-sm font-medium " +
+  "inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-blue-600 text-white hover:bg-blue-700",
+  primary: "bg-leaf-700 text-white hover:bg-leaf-800",
   secondary: "border border-gray-300 bg-white text-gray-800 hover:bg-gray-100",
-  danger: "border border-red-300 bg-white text-red-600 hover:bg-red-50",
+  danger: "border border-clay-300 bg-white text-clay-600 hover:bg-clay-50",
 };
 
 // Use on <Link> when a link should look like a button.

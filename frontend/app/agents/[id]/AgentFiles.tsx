@@ -54,13 +54,13 @@ export function AgentFiles({ agentId }: { agentId: number }) {
   }
 
   return (
-    <section className="mt-8 max-w-2xl rounded bg-white p-6 shadow-sm">
+    <section className="mt-8 max-w-2xl rounded bg-white p-6 border border-gray-200">
       <h2 className="font-semibold">CSV files</h2>
       <p className="mb-4 mt-1 text-sm text-gray-500">
         The CSV reader tool can read these files. Only .csv files up to 5 MB are accepted.
       </p>
 
-      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mb-3 text-sm text-clay-600">{error}</p>}
       {!files && !error && <p className="text-sm text-gray-500">Loading...</p>}
       {files && files.length === 0 && <p className="mb-3 text-sm text-gray-500">No files uploaded yet.</p>}
       {files && files.length > 0 && (

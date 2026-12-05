@@ -48,10 +48,10 @@ export default function NewRunPage() {
   if (agents && agents.length === 0) {
     return (
       <div>
-        <h1 className="mb-4 text-2xl font-bold">New run</h1>
+        <h1 className="mb-4 text-2xl font-semibold">New run</h1>
         <p className="text-gray-600">
           You need an agent first.{" "}
-          <Link href="/agents/new" className="text-blue-600 underline">Create one</Link>
+          <Link href="/agents/new" className="text-leaf-600 underline">Create one</Link>
         </p>
       </div>
     );
@@ -59,16 +59,16 @@ export default function NewRunPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="mb-6 text-2xl font-bold">New run</h1>
+      <h1 className="mb-6 text-2xl font-semibold">New run</h1>
 
       {llm && !llm.ok && (
-        <div className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="mb-4 rounded border border-blush-300 bg-blush-50 p-3 text-sm text-blush-900">
           The language model is not ready: {llm.error ?? "unknown problem"}
         </div>
       )}
-      {llm?.ok && <p className="mb-4 text-sm text-green-700">Model ready: {llm.model}</p>}
+      {llm?.ok && <p className="mb-4 text-sm text-leaf-700">Model ready: {llm.model}</p>}
 
-      <form onSubmit={submit} className="space-y-4 rounded bg-white p-6 shadow-sm">
+      <form onSubmit={submit} className="space-y-4 rounded bg-white p-6 border border-gray-200">
         <Field label="Agent">
           <Select value={agentId} onChange={(e) => setAgentId(e.target.value)} required>
             {(agents ?? []).map((a) => (
@@ -85,7 +85,7 @@ export default function NewRunPage() {
             required
           />
         </Field>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-clay-600">{error}</p>}
         <Button type="submit" disabled={busy || !agentId || !task.trim()}>
           {busy ? "Starting..." : "Start run"}
         </Button>
