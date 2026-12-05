@@ -70,22 +70,22 @@ export default function MemoryPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-1 text-2xl font-bold">Agent memory</h1>
+      <h1 className="mb-1 text-2xl font-semibold">Agent memory</h1>
       <p className="mb-6 text-sm text-gray-500">
         Long-term memory holds facts and preferences the agent keeps. Short-term memory is a short note
         about its most recent runs (the newest 20 are kept).
       </p>
 
-      {agentsError && <p className="mb-4 text-red-600">{agentsError}</p>}
+      {agentsError && <p className="mb-4 text-clay-700">{agentsError}</p>}
       {!agents && !agentsError && <p className="text-gray-500">Loading...</p>}
       {agents && <AgentSelect agents={agents} value={agentId} onChange={choose} />}
 
       {agentId !== null && (
         <>
-          <section className="mb-6 rounded bg-white p-4 shadow-sm">
+          <section className="mb-6 rounded bg-white p-4 border border-gray-200">
             <h2 className="mb-2 font-semibold">Add a memory</h2>
             <div className="flex gap-2">
-              <Select value={kind} onChange={(e) => setKind(e.target.value as "long" | "short")} className="w-36 shrink-0">
+              <Select value={kind} onChange={(e) => setKind(e.target.value as "long" | "short")} className="!w-36 shrink-0">
                 <option value="long">Long-term</option>
                 <option value="short">Short-term</option>
               </Select>
@@ -99,7 +99,7 @@ export default function MemoryPage() {
             </div>
           </section>
 
-          {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+          {error && <p className="mb-3 text-sm text-clay-700">{error}</p>}
 
           <div className="mb-3 flex gap-2">
             {FILTERS.map((f) => (
@@ -107,7 +107,7 @@ export default function MemoryPage() {
                 key={f.id}
                 onClick={() => setFilter(f.id)}
                 className={`rounded px-3 py-1 text-sm ${
-                  filter === f.id ? "bg-gray-900 text-white" : "bg-white shadow-sm hover:bg-gray-100"
+                  filter === f.id ? "bg-leaf-100 text-leaf-900 border border-leaf-200" : "bg-white border border-gray-200 hover:bg-gray-100"
                 }`}
               >
                 {f.label}
@@ -115,7 +115,7 @@ export default function MemoryPage() {
             ))}
           </div>
 
-          <section className="rounded bg-white p-4 shadow-sm">
+          <section className="rounded bg-white p-4 border border-gray-200">
             {!items && <p className="text-gray-500">Loading...</p>}
             {items && items.length === 0 && <p className="text-gray-500">No memories yet.</p>}
             {items && items.length > 0 && (
