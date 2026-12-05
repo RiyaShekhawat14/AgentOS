@@ -30,7 +30,7 @@ docker compose --env-file .env -f infra/docker-compose.yml --profile full up --b
 - The backend container creates the tables and demo data when it starts, then starts the API.
 - Ollama runs on your own computer; the backend reaches it at `host.docker.internal:11434`.
 - Uploaded CSV files live in the `storage` volume and the database in the `pgdata` volume. `docker compose ... down` keeps them; `down -v` deletes them.
-- The frontend has the backend address (`NEXT_PUBLIC_API_URL`) built in. To serve it from another address, rebuild with `--build-arg`.
+- The browser only talks to the frontend: calls to `/api/...` are forwarded to the backend (`BACKEND_URL`, built in; `http://backend:8000` inside Docker). The backend port can change without rebuilding the frontend.
 - The first backend build is slow (PyTorch and the embedding model are downloaded). Later builds reuse the cache.
 
 Useful commands:

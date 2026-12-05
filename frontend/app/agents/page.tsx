@@ -47,6 +47,7 @@ export default function AgentsPage() {
             <li key={a.id} className="flex items-center justify-between rounded bg-white p-4 border border-gray-200">
               <div>
                 <div className="font-medium">{a.name}</div>
+                {a.schedule && <div className="text-xs text-gray-500">Scheduled: {a.schedule}</div>}
                 <div className="mt-2 flex flex-wrap gap-1">
                   {a.tools.length === 0 && <span className="text-xs text-gray-400">No tools</span>}
                   {a.tools.map((t) => (

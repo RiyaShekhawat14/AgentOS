@@ -19,6 +19,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   const isPublic = pathname === "/login";
 
+  // Browser tab shows the current section, e.g. "Runs · AgentOS".
+  useEffect(() => {
+    const section = isPublic ? "Log in" : NAV.find((n) => pathname.startsWith(n.href))?.label;
+    document.title = section ? `${section} · AgentOS` : "AgentOS";
+  }, [pathname, isPublic]);
+
   useEffect(() => {
     if (isPublic) return;
     if (!getToken()) {

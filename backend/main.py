@@ -47,13 +47,9 @@ async def lifespan(app: FastAPI):
 
 # Initialize FastAPI application
 app = FastAPI(title="AgentOS", lifespan=lifespan)
-from fastapi.middleware.cors import CORSMiddleware
 
-# The browser only lets the website call this API if the website's address is allowed here.
-# Any port on localhost / 127.0.0.1 is allowed, so it still works if the frontend starts on 3001.
-
-from fastapi.middleware.cors import CORSMiddleware
-
+# The website normally calls the API through its own /api address, so CORS is only needed
+# when a page calls the backend directly (for example a frontend started with NEXT_PUBLIC_API_URL).
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
