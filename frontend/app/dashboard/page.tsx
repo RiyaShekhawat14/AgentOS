@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, errorMessage } from "@/lib/api";
+import { toolLabel } from "@/lib/agents";
 import { StatusBadge } from "@/components/runs/StatusBadge";
 
 type Metrics = {
@@ -70,6 +71,7 @@ export default function Dashboard() {
   if (!m) return <p className="text-gray-500">Loading...</p>;
 
   const days = lastSevenDays(m.runs_per_day);
+  const tools = m.tool_usage.map((t) => ({ tool: toolLabel(t.tool), count: t.count }));
   const noRuns = m.tasks_run === 0;
 
   return (
@@ -103,22 +105,22 @@ export default function Dashboard() {
 
         <section className="rounded bg-white p-4 border border-gray-200">
           <h2 className="mb-3 font-semibold">Tool usage</h2>
-          {m.tool_usage.length === 0 ? (
+          {tools.length === 0 ? (
             <p className="py-16 text-center text-gray-500">No tool calls yet.</p>
           ) : (
             <>
               <div role="img" aria-label="Bar chart of how many times each tool was used">
-                <ResponsiveContainer width="100%" height={Math.max(160, m.tool_usage.length * 44 + 40)}>
-                  <BarChart data={m.tool_usage} layout="vertical" margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+                <ResponsiveContainer width="100%" height={Math.max(160, tools.length * 44 + 40)}>
+                  <BarChart data={tools} layout="vertical" margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
                     <CartesianGrid stroke={GRID} horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
-                    <YAxis type="category" dataKey="tool" width={110} tick={AXIS} tickLine={false} axisLine={false} />
+                    <YAxis type="category" dataKey="tool" width={130} tick={AXIS} tickLine={false} axisLine={false} />
                     <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} formatter={(v) => [v, "Calls"]} />
                     <Bar dataKey="count" fill={BAR} radius={[0, 4, 4, 0]} maxBarSize={24} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <AsTable head={["Tool", "Calls"]} rows={m.tool_usage.map((t) => [t.tool, t.count])} />
+              <AsTable head={["Tool", "Calls"]} rows={tools.map((t) => [t.tool, t.count])} />
             </>
           )}
         </section>
