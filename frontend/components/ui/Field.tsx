@@ -7,7 +7,7 @@ import type {
 
 const control =
   "w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 " +
-  "focus:outline-none focus:ring-2 focus:ring-blue-500 " +
+  "focus:outline-none focus:ring-2 focus:border-leaf-400 focus:ring-leaf-200 " +
   "disabled:bg-gray-100 disabled:text-gray-400";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
