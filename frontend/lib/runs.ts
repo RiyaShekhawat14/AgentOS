@@ -1,6 +1,4 @@
-import { getToken } from "@/lib/api";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API_BASE, getToken } from "@/lib/api";
 
 export type RunStatus = "running" | "waiting_approval" | "done" | "failed";
 export type Json = Record<string, unknown>;
@@ -51,7 +49,7 @@ export async function streamRun(
   signal: AbortSignal,
 ): Promise<void> {
   const token = getToken();
-  const res = await fetch(`${API}/runs/${runId}/stream`, {
+  const res = await fetch(`${API_BASE}/runs/${runId}/stream`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal,
   });
