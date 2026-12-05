@@ -4,10 +4,10 @@ export type Tone = "gray" | "green" | "amber" | "red" | "blue";
 
 const tones: Record<Tone, string> = {
   gray: "bg-gray-100 text-gray-700",
-  green: "bg-green-100 text-green-800",
-  amber: "bg-amber-100 text-amber-800",
-  red: "bg-red-100 text-red-800",
-  blue: "bg-blue-100 text-blue-800",
+  green: "bg-leaf-100 text-leaf-800",
+  amber: "bg-blush-100 text-blush-800", // waiting for you
+  red: "bg-clay-100 text-clay-800",
+  blue: "bg-butter-100 text-butter-800", // running
 };
 
 export function Badge({ tone = "gray", children }: { tone?: Tone; children: ReactNode }) {
