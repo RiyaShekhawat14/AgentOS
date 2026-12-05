@@ -2,12 +2,12 @@ import { toolLabel } from "@/lib/agents";
 import { Run, RunStep, STEP_STATUS_LABEL, isActive, stepSummary } from "@/lib/runs";
 
 const BORDER: Record<string, string> = {
-  running: "border-blue-500",
-  waiting_approval: "border-amber-500",
-  done: "border-green-500",
-  failed: "border-red-500",
-  blocked: "border-red-500",
-  rejected: "border-red-500",
+  running: "border-butter-400",
+  waiting_approval: "border-blush-400",
+  done: "border-leaf-400",
+  failed: "border-clay-400",
+  blocked: "border-clay-400",
+  rejected: "border-clay-400",
 };
 
 function title(step: RunStep): string {
@@ -27,8 +27,8 @@ function Node({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`w-full rounded border-l-4 bg-white p-3 text-left shadow-sm ${border} ${
-        selected ? "ring-2 ring-blue-400" : ""
+      className={`w-full rounded border-l-4 bg-white p-3 text-left border border-gray-200 ${border} ${
+        selected ? "ring-2 ring-leaf-300" : ""
       } ${pulse ? "animate-pulse" : ""} ${onClick ? "hover:bg-gray-50" : "cursor-default"}`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -72,7 +72,7 @@ export function StepGraph({
       {isActive(run.status) && !steps.some((s) => s.status === "running" || s.status === "waiting_approval") && (
         <div>
           <Arrow />
-          <Node heading="Thinking..." text="The agent is choosing its next move" border="border-blue-300" pulse />
+          <Node heading="Thinking..." text="The agent is choosing its next move" border="border-butter-300" pulse />
         </div>
       )}
     </div>
