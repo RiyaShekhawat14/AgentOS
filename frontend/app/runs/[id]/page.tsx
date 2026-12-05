@@ -91,8 +91,8 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
   if (error && !run) {
     return (
       <div>
-        <p className="mb-4 text-red-600">{error}</p>
-        <Link href="/runs" className="text-blue-600 underline">Back to runs</Link>
+        <p className="mb-4 text-clay-600">{error}</p>
+        <Link href="/runs" className="text-leaf-600 underline">Back to runs</Link>
       </div>
     );
   }
@@ -105,10 +105,10 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/runs" className="text-sm text-blue-600 hover:underline">&larr; All runs</Link>
+      <Link href="/runs" className="text-sm text-leaf-600 hover:underline">&larr; All runs</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-bold">{run.task}</h1>
+          <h1 className="break-words text-2xl font-semibold">{run.task}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-600">
             <StatusBadge status={run.status} />
             <span>Agent: {run.agent_name ?? `#${run.agent_id}`}</span>
@@ -119,7 +119,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
         {active && <Button variant="danger" onClick={stop}>Stop run</Button>}
       </div>
 
-      {error && <p className="mb-4 text-red-600">{error}</p>}
+      {error && <p className="mb-4 text-clay-600">{error}</p>}
 
       {waiting.map((step) => (
         <div key={step.id} className="mb-4">
@@ -128,15 +128,15 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
       ))}
 
       {run.status === "done" && (
-        <div className="mb-6 rounded border border-green-300 bg-green-50 p-4">
-          <div className="mb-1 text-xs font-medium uppercase text-green-800">Result</div>
+        <div className="mb-6 rounded border border-leaf-300 bg-leaf-50 p-4">
+          <div className="mb-1 text-xs font-medium uppercase text-leaf-800">Result</div>
           <p className="whitespace-pre-wrap break-words">{run.result}</p>
         </div>
       )}
       {run.status === "failed" && (
-        <div className="mb-6 rounded border border-red-300 bg-red-50 p-4">
-          <div className="mb-1 text-xs font-medium uppercase text-red-800">The run did not finish</div>
-          <p className="whitespace-pre-wrap break-words text-red-900">{run.error ?? "Unknown error"}</p>
+        <div className="mb-6 rounded border border-clay-300 bg-clay-50 p-4">
+          <div className="mb-1 text-xs font-medium uppercase text-clay-800">The run did not finish</div>
+          <p className="whitespace-pre-wrap break-words text-clay-900">{run.error ?? "Unknown error"}</p>
         </div>
       )}
 
@@ -147,7 +147,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
         </section>
         <section className="lg:col-span-2">
           <h2 className="mb-3 font-semibold">Details</h2>
-          <div className="rounded bg-white p-4 shadow-sm lg:sticky lg:top-8">
+          <div className="rounded bg-white p-4 border border-gray-200 lg:sticky lg:top-8">
             <StepDetail step={chosen} />
           </div>
         </section>
