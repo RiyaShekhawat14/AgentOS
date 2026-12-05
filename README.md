@@ -85,7 +85,7 @@ Use a model that follows instructions well (for example `qwen2.5` or `llama3.1`)
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
 | `STORAGE_DIR` | Folder for uploaded CSV files | `backend/storage` |
-| `NEXT_PUBLIC_API_URL` | Backend address used by the frontend | `http://localhost:8000` |
+| `BACKEND_URL` | Where the frontend forwards `/api` calls (set when building the frontend) | `http://localhost:8000` |
 
 ## API at a glance
 
