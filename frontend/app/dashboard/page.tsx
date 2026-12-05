@@ -16,9 +16,9 @@ type Metrics = {
   recent_runs: { id: number; task: string; status: string; agent: string }[];
 };
 
-// One blue for every bar: both charts count the same kind of thing, so they share a colour.
-const BAR = "#2a78d6";
-const AXIS = { fill: "#52514e", fontSize: 12 };
+// One sage green for every bar: both charts count the same kind of thing, so they share a colour.
+const BAR = "#7cae8b";
+const AXIS = { fill: "#7c776b", fontSize: 12 };
 const GRID = "#e7e5e0";
 
 // Last 7 days (oldest first), with 0 for days that had no runs. Days are UTC, like the API.
@@ -35,9 +35,9 @@ function lastSevenDays(rows: Metrics["runs_per_day"]) {
 
 function Card({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded bg-white p-4 shadow-sm">
+    <div className="rounded bg-white p-4 border border-gray-200">
       <div className="text-sm text-gray-500">{label}</div>
-      <div className="mt-1 text-3xl font-bold">{value}</div>
+      <div className="mt-1 text-3xl font-semibold">{value}</div>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export default function Dashboard() {
     api<Metrics>("/metrics").then(setM).catch((e) => setError(errorMessage(e)));
   }, []);
 
-  if (error) return <p className="text-red-600">{error}</p>;
+  if (error) return <p className="text-clay-700">{error}</p>;
   if (!m) return <p className="text-gray-500">Loading...</p>;
 
   const days = lastSevenDays(m.runs_per_day);
@@ -74,7 +74,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Dashboard</h1>
+      <h1 className="mb-6 text-2xl font-semibold">Dashboard</h1>
 
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Card label="Agents" value={m.agents} />
@@ -85,7 +85,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mb-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded bg-white p-4 shadow-sm">
+        <section className="rounded bg-white p-4 border border-gray-200">
           <h2 className="mb-3 font-semibold">Runs per day (last 7 days)</h2>
           <div role="img" aria-label="Bar chart of runs per day for the last 7 days">
             <ResponsiveContainer width="100%" height={240}>
@@ -101,7 +101,7 @@ export default function Dashboard() {
           <AsTable head={["Day", "Runs"]} rows={days.map((d) => [d.day, d.count])} />
         </section>
 
-        <section className="rounded bg-white p-4 shadow-sm">
+        <section className="rounded bg-white p-4 border border-gray-200">
           <h2 className="mb-3 font-semibold">Tool usage</h2>
           {m.tool_usage.length === 0 ? (
             <p className="py-16 text-center text-gray-500">No tool calls yet.</p>
@@ -124,10 +124,10 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <section className="rounded bg-white p-4 shadow-sm">
+      <section className="rounded bg-white p-4 border border-gray-200">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">Recent runs</h2>
-          <Link href="/runs" className="text-sm text-blue-600 underline">All runs</Link>
+          <Link href="/runs" className="text-sm text-leaf-700 underline">All runs</Link>
         </div>
         {m.recent_runs.length === 0 ? (
           <p className="text-gray-500">No runs yet. Start one from the Agents page.</p>
@@ -139,7 +139,7 @@ export default function Dashboard() {
             <tbody>
               {m.recent_runs.map((r) => (
                 <tr key={r.id} className="border-t">
-                  <td className="py-2 pr-4"><Link href={`/runs/${r.id}`} className="text-blue-600 hover:underline">{r.task}</Link></td>
+                  <td className="py-2 pr-4"><Link href={`/runs/${r.id}`} className="text-leaf-700 hover:underline">{r.task}</Link></td>
                   <td className="pr-4">{r.agent}</td>
                   <td><StatusBadge status={r.status} /></td>
                 </tr>
