@@ -1,26 +1,76 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* AgentOS palette: warm paper greys, sage green for actions and "done",
+   soft pink for things waiting on you, butter for "running", clay for errors. */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-gray-50: #faf9f6;
+  --color-gray-100: #f3f1ec;
+  --color-gray-200: #e7e4dc;
+  --color-gray-300: #d6d2c7;
+  --color-gray-400: #aaa597;
+  --color-gray-500: #7c776b;
+  --color-gray-600: #5f5b51;
+  --color-gray-700: #48453d;
+  --color-gray-800: #302e29;
+  --color-gray-900: #1f1e1a;
+
+  --color-leaf-50: #f2f7f3;
+  --color-leaf-100: #e1eee4;
+  --color-leaf-200: #c6dfcd;
+  --color-leaf-300: #a3c9ae;
+  --color-leaf-400: #7cae8b;
+  --color-leaf-500: #5a926b;
+  --color-leaf-600: #467a56;
+  --color-leaf-700: #386446;
+  --color-leaf-800: #2e5139;
+  --color-leaf-900: #24402e;
+
+  --color-blush-50: #fcf3f5;
+  --color-blush-100: #f8e3e9;
+  --color-blush-200: #f1c9d4;
+  --color-blush-300: #e7a7b8;
+  --color-blush-400: #d98299;
+  --color-blush-500: #c7647e;
+  --color-blush-600: #b04f69;
+  --color-blush-700: #933f56;
+  --color-blush-800: #773447;
+  --color-blush-900: #5f2a39;
+
+  --color-butter-50: #fcf8ea;
+  --color-butter-100: #f7eecb;
+  --color-butter-200: #efdf9e;
+  --color-butter-300: #e4cb6c;
+  --color-butter-400: #d6b545;
+  --color-butter-800: #66501b;
+  --color-butter-900: #534218;
+
+  --color-clay-50: #fcf3f0;
+  --color-clay-100: #f7e0d9;
+  --color-clay-200: #efc2b4;
+  --color-clay-300: #e39d88;
+  --color-clay-400: #d47a61;
+  --color-clay-600: #a64a33;
+  --color-clay-700: #883c2b;
+  --color-clay-800: #6f3427;
+  --color-clay-900: #5b2d24;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Borders without a colour class use the soft grey, not the text colour. */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-gray-200); }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-gray-50);
+  color: var(--color-gray-900);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+pre,
+code {
+  font-family: var(--font-mono);
 }
