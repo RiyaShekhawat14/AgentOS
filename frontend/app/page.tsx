@@ -1,8 +1,5 @@
-import { redirect } from "next/navigation";
-
-// This page only redirects, so it has nothing to check for instant navigation.
-export const instant = false;
+import Landing from "@/components/landing/Landing";
 
 export default function Home() {
-  redirect("/dashboard");
+  return <Landing />;
 }

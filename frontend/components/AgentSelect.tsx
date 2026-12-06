@@ -14,9 +14,9 @@ export function AgentSelect({
 }) {
   if (agents.length === 0) {
     return (
-      <div className="rounded bg-white p-6 text-gray-500 border border-gray-200">
+      <div className="card p-6 text-gray-500">
         You have no agents yet.{" "}
-        <Link href="/agents/new" className="text-leaf-700 underline">Create one</Link> first.
+        <Link href="/agents/new" className="font-medium text-brand-600 underline">Create one</Link> first.
       </div>
     );
   }

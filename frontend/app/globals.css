@@ -1,67 +1,128 @@
 @import "tailwindcss";
 
-/* AgentOS palette: warm paper greys, sage green for actions and "done",
-   soft pink for things waiting on you, butter for "running", clay for errors. */
+/* AgentOS palette, taken from a day outside: night ink, sunset brand (rose to orange),
+   emerald for actions that finished well, sky for running, coral for errors. */
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", ui-sans-serif, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-gray-50: #faf9f6;
-  --color-gray-100: #f3f1ec;
-  --color-gray-200: #e7e4dc;
-  --color-gray-300: #d6d2c7;
-  --color-gray-400: #aaa597;
-  --color-gray-500: #7c776b;
-  --color-gray-600: #5f5b51;
-  --color-gray-700: #48453d;
-  --color-gray-800: #302e29;
-  --color-gray-900: #1f1e1a;
+  --color-ink: #0e0b22;
 
-  --color-leaf-50: #f2f7f3;
-  --color-leaf-100: #e1eee4;
-  --color-leaf-200: #c6dfcd;
-  --color-leaf-300: #a3c9ae;
-  --color-leaf-400: #7cae8b;
-  --color-leaf-500: #5a926b;
-  --color-leaf-600: #467a56;
-  --color-leaf-700: #386446;
-  --color-leaf-800: #2e5139;
-  --color-leaf-900: #24402e;
+  --color-gray-50: #f7f6fb;
+  --color-gray-100: #efeef6;
+  --color-gray-200: #e3e1ee;
+  --color-gray-300: #cbc8dc;
+  --color-gray-400: #9c98b2;
+  --color-gray-500: #6f6b87;
+  --color-gray-600: #56526d;
+  --color-gray-700: #403c56;
+  --color-gray-800: #2a2641;
+  --color-gray-900: #17132d;
 
-  --color-blush-50: #fcf3f5;
-  --color-blush-100: #f8e3e9;
-  --color-blush-200: #f1c9d4;
-  --color-blush-300: #e7a7b8;
-  --color-blush-400: #d98299;
-  --color-blush-500: #c7647e;
-  --color-blush-600: #b04f69;
-  --color-blush-700: #933f56;
-  --color-blush-800: #773447;
-  --color-blush-900: #5f2a39;
+  /* Sunset: the brand colour for buttons, links and highlights. */
+  --color-brand-50: #fff1f3;
+  --color-brand-100: #ffe1e7;
+  --color-brand-200: #ffc5d1;
+  --color-brand-300: #ff97ad;
+  --color-brand-400: #ff5f82;
+  --color-brand-500: #f8335f;
+  --color-brand-600: #e0164a;
+  --color-brand-700: #bc0d3d;
+  --color-brand-800: #9c0f39;
+  --color-brand-900: #841236;
 
-  --color-butter-50: #fcf8ea;
-  --color-butter-100: #f7eecb;
-  --color-butter-200: #efdf9e;
-  --color-butter-300: #e4cb6c;
-  --color-butter-400: #d6b545;
-  --color-butter-800: #66501b;
-  --color-butter-900: #534218;
+  --color-leaf-50: #ecfdf5;
+  --color-leaf-100: #d1fae5;
+  --color-leaf-200: #a7f3d0;
+  --color-leaf-300: #6ee7b7;
+  --color-leaf-400: #34d399;
+  --color-leaf-500: #10b981;
+  --color-leaf-600: #059669;
+  --color-leaf-700: #047857;
+  --color-leaf-800: #065f46;
+  --color-leaf-900: #064e3b;
 
-  --color-clay-50: #fcf3f0;
-  --color-clay-100: #f7e0d9;
-  --color-clay-200: #efc2b4;
-  --color-clay-300: #e39d88;
-  --color-clay-400: #d47a61;
-  --color-clay-600: #a64a33;
-  --color-clay-700: #883c2b;
-  --color-clay-800: #6f3427;
-  --color-clay-900: #5b2d24;
+  /* Waiting on you: warm amber. */
+  --color-blush-50: #fff8eb;
+  --color-blush-100: #ffedc7;
+  --color-blush-200: #ffd98a;
+  --color-blush-300: #ffc14d;
+  --color-blush-400: #ffa823;
+  --color-blush-500: #f98a0b;
+  --color-blush-600: #dd6506;
+  --color-blush-700: #b74609;
+  --color-blush-800: #94360e;
+  --color-blush-900: #7a2e0f;
+
+  /* Running: clear sky blue. */
+  --color-butter-50: #eff8ff;
+  --color-butter-100: #dbeefe;
+  --color-butter-200: #bfe2fe;
+  --color-butter-300: #93cffd;
+  --color-butter-400: #5fb3fa;
+  --color-butter-800: #1d4f9b;
+  --color-butter-900: #1e437a;
+
+  --color-clay-50: #fff3f1;
+  --color-clay-100: #ffe3df;
+  --color-clay-200: #ffcbc4;
+  --color-clay-300: #ffa598;
+  --color-clay-400: #fb7260;
+  --color-clay-600: #d63a24;
+  --color-clay-700: #b42d1a;
+  --color-clay-800: #952919;
+  --color-clay-900: #7b271b;
+
+  --animate-rise: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade 0.4s ease-out both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 /* Borders without a colour class use the soft grey, not the text colour. */
 @layer base {
   *, ::before, ::after { border-color: var(--color-gray-200); }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  ::selection { background: var(--color-brand-200); color: var(--color-gray-900); }
 }
+
+@layer components {
+  /* The card every page uses: soft glass with a lift on hover. */
+  .card {
+    border-radius: 1rem;
+    border: 1px solid rgb(227 225 238 / 0.9);
+    background: rgb(255 255 255 / 0.82);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 1px 2px rgb(23 19 45 / 0.04), 0 8px 24px -12px rgb(23 19 45 / 0.12);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-brand-200);
+    box-shadow: 0 1px 2px rgb(23 19 45 / 0.04), 0 18px 40px -16px rgb(224 22 74 / 0.28);
+  }
+  .text-sunset {
+    background: linear-gradient(100deg, #ff4f7b 0%, #ff7a3d 45%, #ffbe3d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-sunset { background: linear-gradient(120deg, #f8335f 0%, #ff6a3d 55%, #ffa823 100%); }
+}
+
+html { scroll-behavior: smooth; }
 
 body {
   background: var(--color-gray-50);
@@ -73,4 +134,14 @@ body {
 pre,
 code {
   font-family: var(--font-mono);
+}
+
+/* People who ask their system for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -26,7 +26,7 @@ export function StepDetail({ step }: { step: RunStep | null }) {
       {step.input && (
         <div>
           <div className="mb-1 text-xs font-medium uppercase text-gray-500">Input</div>
-          <pre className="max-h-48 overflow-auto rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-800">{pretty(step.input)}</pre>
+          <pre className="max-h-48 overflow-auto rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-800">{pretty(step.input)}</pre>
         </div>
       )}
       {Object.keys(output).length > 0 && (
@@ -34,7 +34,7 @@ export function StepDetail({ step }: { step: RunStep | null }) {
           <div className="mb-1 text-xs font-medium uppercase text-gray-500">
             {step.type === "tool" ? "Output" : "Details"}
           </div>
-          <pre className="max-h-72 overflow-auto rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-800">{pretty(output)}</pre>
+          <pre className="max-h-72 overflow-auto rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-800">{pretty(output)}</pre>
         </div>
       )}
       {!step.input && Object.keys(output).length === 0 && (

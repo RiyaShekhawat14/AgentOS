@@ -54,7 +54,7 @@ export function AgentFiles({ agentId }: { agentId: number }) {
   }
 
   return (
-    <section className="mt-8 max-w-2xl rounded bg-white p-6 border border-gray-200">
+    <section className="mt-8 max-w-2xl card p-6">
       <h2 className="font-semibold">CSV files</h2>
       <p className="mb-4 mt-1 text-sm text-gray-500">
         The CSV reader tool can read these files. Only .csv files up to 5 MB are accepted.

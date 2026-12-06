@@ -3,16 +3,16 @@ import type { ReactNode } from "react";
 export type Tone = "gray" | "green" | "amber" | "red" | "blue";
 
 const tones: Record<Tone, string> = {
-  gray: "bg-gray-100 text-gray-700",
-  green: "bg-leaf-100 text-leaf-800",
-  amber: "bg-blush-100 text-blush-800", // waiting for you
-  red: "bg-clay-100 text-clay-800",
-  blue: "bg-butter-100 text-butter-800", // running
+  gray: "bg-gray-100 text-gray-700 ring-gray-200",
+  green: "bg-leaf-50 text-leaf-800 ring-leaf-200",
+  amber: "bg-blush-50 text-blush-800 ring-blush-200", // waiting for you
+  red: "bg-clay-50 text-clay-800 ring-clay-200",
+  blue: "bg-butter-50 text-butter-800 ring-butter-200", // running
 };
 
 export function Badge({ tone = "gray", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}>
       {children}
     </span>
   );

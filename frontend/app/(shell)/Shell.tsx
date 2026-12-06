@@ -4,6 +4,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, clearToken, getToken } from "@/lib/api";
 
+// Small line icons (stroke only) so the menu reads at a glance without emoji.
+const ICON: Record<string, string> = {
+  "/dashboard": "M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z",
+  "/agents": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0",
+  "/runs": "M5 4l14 8-14 8z",
+  "/knowledge": "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0v16M8 7h6",
+  "/memory": "M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9 22h6",
+  "/schedule": "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+};
+
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/agents", label: "Agents" },
@@ -13,17 +23,39 @@ const NAV = [
   { href: "/schedule", label: "Schedule" },
 ];
 
+function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor"
+         strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
-  const isPublic = pathname === "/login";
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Mobile menu: Esc closes it, and the page behind it does not scroll while it is open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+  const isPublic = pathname === "/login" || pathname === "/";
 
   // Browser tab shows the current section, e.g. "Runs · AgentOS".
   useEffect(() => {
-    const section = isPublic ? "Log in" : NAV.find((n) => pathname.startsWith(n.href))?.label;
+    const section = pathname === "/login" ? "Log in" : NAV.find((n) => pathname.startsWith(n.href))?.label;
     document.title = section ? `${section} · AgentOS` : "AgentOS";
-  }, [pathname, isPublic]);
+  }, [pathname]);
 
   useEffect(() => {
     if (isPublic) return;
@@ -35,44 +67,112 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, [pathname, isPublic, router]);
 
   if (isPublic) return <>{children}</>;
-  if (!user) return <div className="p-8 text-sm text-gray-500">Loading...</div>;
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-200 border-t-brand-500" aria-label="Loading" />
+      </div>
+    );
+  }
 
-  return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-gray-200 bg-white px-3 py-5">
-        <Link href="/dashboard" className="mb-8 flex items-center gap-2 px-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={28} height={28} />
-          <span className="text-base font-semibold tracking-tight">AgentOS</span>
-        </Link>
-        <nav className="flex-1 space-y-0.5 text-sm">
-          {NAV.map((n) => {
-            const active = pathname.startsWith(n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`block rounded-md px-3 py-2 ${
-                  active ? "bg-leaf-100 font-medium text-leaf-900" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                }`}
-              >
-                {n.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="border-t border-gray-200 px-2 pt-4 text-sm">
-          <div className="truncate font-medium">{user.name}</div>
-          <div className="mb-2 truncate text-xs text-gray-500">{user.email}</div>
+  const nav = (
+    <nav className="flex-1 space-y-1 text-sm">
+      {NAV.map((n) => {
+        const active = pathname.startsWith(n.href);
+        return (
+          <Link
+            key={n.href}
+            href={n.href}
+            onClick={() => setMenuOpen(false)}
+            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
+              active
+                ? "bg-white/10 font-semibold text-white"
+                : "text-white/60 hover:translate-x-0.5 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            {active && <span className="bg-sunset absolute inset-y-2 left-0 w-1 rounded-full" />}
+            <span className={active ? "text-brand-300" : "text-white/50 group-hover:text-white/80"}>
+              <Icon path={ICON[n.href]} />
+            </span>
+            {n.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const initials = user.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+
+  const sidebar = (
+    <div className="relative flex h-full flex-col overflow-hidden bg-ink px-3 py-5 text-white">
+      {/* A warm glow low in the sidebar, like the last light of the day. */}
+      <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-10 right-[-60px] h-56 w-56 rounded-full bg-blush-400/20 blur-3xl" />
+      <Link href="/" title="Home page" className="relative mb-8 flex items-center gap-2.5 px-2 transition-opacity hover:opacity-80">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.svg" alt="" width={30} height={30} />
+        <span className="font-display text-lg font-bold tracking-tight">AgentOS</span>
+      </Link>
+      <div className="relative flex flex-1 flex-col">{nav}</div>
+      <Link href="/" onClick={() => setMenuOpen(false)}
+            className="group relative mt-4 flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/50 transition-colors hover:bg-white/5 hover:text-white">
+        <Icon path="M3 11l9-7 9 7M5 10v10h14V10" />
+        Home page
+        <span className="ml-auto transition-transform group-hover:-translate-x-0.5">&larr;</span>
+      </Link>
+      <div className="relative mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm">
+        <div className="bg-sunset flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+          {initials}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold">{user.name}</div>
           <button
-            onClick={() => { clearToken(); router.replace("/login"); }}
-            className="text-xs text-gray-600 underline underline-offset-2 hover:text-gray-900"
+            onClick={() => {
+              // End the session on the server too; log out locally even if that call fails.
+              api("/auth/logout", { method: "POST" }).catch(() => {}).finally(() => {
+                clearToken();
+                router.replace("/");
+              });
+            }}
+            className="text-xs text-white/60 transition-colors hover:text-brand-300"
           >
             Log out
           </button>
         </div>
-      </aside>
-      <main className="min-w-0 flex-1 px-10 py-8">{children}</main>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 lg:block">{sidebar}</aside>
+
+      {/* Phones and small tablets: a top bar with a slide-in menu. */}
+      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-ink/95 px-4 py-3 text-white backdrop-blur lg:hidden">
+        <Link href="/" className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="" width={26} height={26} />
+          <span className="font-display font-bold">AgentOS</span>
+        </Link>
+        <button onClick={() => setMenuOpen(true)} className="rounded-lg p-2 hover:bg-white/10" aria-label="Open menu">
+          <Icon path="M4 7h16M4 12h16M4 17h16" />
+        </button>
+      </div>
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button className="animate-fade absolute inset-0 bg-ink/50" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+          <div className="animate-rise absolute inset-y-0 left-0 w-64" role="dialog" aria-label="Menu">{sidebar}</div>
+        </div>
+      )}
+
+      <main className="relative min-w-0 flex-1 overflow-x-hidden">
+        {/* Soft sunrise colour behind every page. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-brand-50 via-blush-50/50 to-transparent" />
+        <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-blush-200/40 blur-3xl" />
+        <div key={pathname} className="animate-rise px-4 pb-10 pt-20 sm:px-8 lg:px-10 lg:pt-8">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }
