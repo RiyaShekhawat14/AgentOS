@@ -9,7 +9,9 @@ DATABASE_URL = os.getenv(
 # Give up after 5 seconds if the database does not answer, so a database problem shows up
 # as a clear error instead of making every request hang.
 _connect_args = {"connect_timeout": 5} if DATABASE_URL.startswith("postgresql") else {}
-engine = create_engine(DATABASE_URL, connect_args=_connect_args)
+# pool_pre_ping checks a pooled connection before using it, so requests keep working
+# after the database restarts instead of failing once per stale connection.
+engine = create_engine(DATABASE_URL, connect_args=_connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 class Base(DeclarativeBase):

@@ -79,11 +79,15 @@ Use a model that follows instructions well (for example `qwen2.5` or `llama3.1`)
 | --- | --- | --- |
 | `DATABASE_URL` | Postgres connection | the Docker database |
 | `REDIS_URL` | Redis connection | local Redis |
-| `JWT_SECRET` | Secret for login tokens. Change it | dev value |
+| `JWT_SECRET` | Secret for login tokens, at least 32 characters. If missing, a random one is used and everyone is logged out on restart | random |
+| `JWT_EXPIRE_HOURS` | How long a login lasts | `24` |
 | `OLLAMA_BASE_URL` | Where Ollama runs | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Model the agents use | `qwen2.5` |
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
+| `MAX_PARALLEL_MODEL_CALLS` | Model calls at the same time (runs waiting for you do not count) | `2` |
+| `MAX_ACTIVE_RUNS_PER_USER` / `MAX_ACTIVE_RUNS` | Runs in progress per user / in total before new ones get "try again" | `3` / `20` |
+| `LOGIN_MAX_FAILS_PER_EMAIL` / `LOGIN_MAX_FAILS_PER_IP` | Wrong passwords allowed in `LOGIN_FAIL_WINDOW_SECONDS` before login is paused | `5` / `20` / `900` |
 | `STORAGE_DIR` | Folder for uploaded CSV files | `backend/storage` |
 | `BACKEND_URL` | Where the frontend forwards `/api` calls (set when building the frontend) | `http://localhost:8000` |
 
@@ -94,6 +98,7 @@ All endpoints except register and login need a login token. Each user only sees 
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /auth/register`, `POST /auth/login` | Create an account, get a token |
+| `POST /auth/logout` | End this login on the server (the token stops working) |
 | `GET/POST /agents`, `GET/PUT/DELETE /agents/{id}` | Agent builder |
 | `GET/POST /agents/{id}/files`, `DELETE /agents/{id}/files/{name}` | CSV files for the agent |
 | `POST /agents/{id}/runs` | Start a run with `{ "task": "..." }` |

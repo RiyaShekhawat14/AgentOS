@@ -5,7 +5,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from backend.rag.router import router as rag_router
 from backend.memory.router import router as memory_router
@@ -18,7 +18,8 @@ from backend.runs.router import router as runs_router
 from backend.scheduler.router import router as schedule_router
 from backend.scheduler import service as scheduler_service
 from backend.db import models  # noqa: F401  (registers the tables)
-from backend.db.session import Base, engine
+from backend.db.session import Base, SessionLocal, engine
+from backend.runs.service import fail_interrupted_runs
 from fastapi.middleware.cors import CORSMiddleware
 
 def _prepare_database_and_scheduler() -> None:
@@ -30,6 +31,10 @@ def _prepare_database_and_scheduler() -> None:
     for _ in range(12):
         try:
             Base.metadata.create_all(engine)  # creates any table that is new since the last start
+            with SessionLocal() as db:
+                closed = fail_interrupted_runs(db)
+            if closed:
+                print(f"Marked {closed} unfinished run(s) from before the restart as failed.")
             scheduler_service.start()
             return
         except Exception as e:
@@ -47,6 +52,15 @@ async def lifespan(app: FastAPI):
 
 # Initialize FastAPI application
 app = FastAPI(title="AgentOS", lifespan=lifespan)
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
 
 # The website normally calls the API through its own /api address, so CORS is only needed
 # when a page calls the backend directly (for example a frontend started with NEXT_PUBLIC_API_URL).

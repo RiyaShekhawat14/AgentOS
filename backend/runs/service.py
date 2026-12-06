@@ -1,12 +1,45 @@
+import os
 import threading
 from datetime import datetime
 
+from fastapi import HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.approval import service as approval
 from backend.db.models import Agent, Run, Step
 from backend.engine.graph import ACTIVE, RunEngine
 from backend.engine.llm import get_llm
+
+
+MAX_ACTIVE_RUNS_PER_USER = int(os.getenv("MAX_ACTIVE_RUNS_PER_USER", "3"))
+MAX_ACTIVE_RUNS = int(os.getenv("MAX_ACTIVE_RUNS", "20"))
+
+
+def ensure_capacity(db: Session, user_id: int) -> None:
+    """Refuse a new run (429) while this user, or the whole server, has too many in progress."""
+    active = Run.status.in_(ACTIVE)
+    mine = db.scalar(select(func.count(Run.id)).join(Agent, Agent.id == Run.agent_id)
+                     .where(active, Agent.user_id == user_id)) or 0
+    if mine >= MAX_ACTIVE_RUNS_PER_USER:
+        raise HTTPException(429, f"You already have {mine} runs in progress. "
+                                 "Wait for one to finish or stop one first.")
+    if (db.scalar(select(func.count(Run.id)).where(active)) or 0) >= MAX_ACTIVE_RUNS:
+        raise HTTPException(429, "The server is busy with other runs. Please try again in a minute.")
+
+
+def fail_interrupted_runs(db: Session) -> int:
+    """Runs cannot continue after a restart (their worker is gone), so close them clearly."""
+    runs = db.scalars(select(Run).where(Run.status.in_(ACTIVE))).all()
+    for run in runs:
+        for step in approval.pending_steps(db, run.id):
+            step.status = approval.REJECTED
+        db.add(Step(run_id=run.id, type="observe", status="failed",
+                    output={"error": "The server restarted while this run was in progress. Please start it again."}))
+        run.status = "failed"
+        run.ended = datetime.utcnow()
+    db.commit()
+    return len(runs)
 
 
 def create_run(db: Session, agent: Agent, task: str) -> Run:

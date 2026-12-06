@@ -118,6 +118,7 @@ def run_now(schedule_id: int, db: Session = Depends(get_db),
             user: User = Depends(get_current_user)):
     """Start the scheduled task right now (handy for testing and demos)."""
     s, agent = _owned(db, schedule_id, user)
+    runs_service.ensure_capacity(db, user.id)
     run = runs_service.create_run(db, agent, s.task)
     runs_service.launch(db.get_bind(), run.id)
     s.last_run = datetime.utcnow()

@@ -1,10 +1,15 @@
 import json
 import os
+import threading
 import urllib.error
 import urllib.request
 
 DEFAULT_URL = "http://localhost:11434"
 DEFAULT_MODEL = "qwen2.5"
+
+# A local model answers one request at a time well; many parallel calls only make all of them slow.
+# Runs waiting for a human do not hold a slot, because the limit is on model calls, not on runs.
+_model_slots = threading.BoundedSemaphore(max(1, int(os.getenv("MAX_PARALLEL_MODEL_CALLS", "2"))))
 
 
 class LLMError(Exception):
@@ -39,10 +44,11 @@ class OllamaLLM:
 
     def chat(self, messages: list[dict]) -> str:
         """Send the conversation and return the model's reply text (JSON mode)."""
-        answer = self._call("/api/chat", {
-            "model": self.model, "messages": messages, "stream": False, "format": "json",
-            "options": {"temperature": 0.2},
-        })
+        with _model_slots:
+            answer = self._call("/api/chat", {
+                "model": self.model, "messages": messages, "stream": False, "format": "json",
+                "options": {"temperature": 0.2},
+            })
         text = (answer.get("message") or {}).get("content")
         if not isinstance(text, str) or not text.strip():
             raise LLMError("The model sent an empty answer.")
