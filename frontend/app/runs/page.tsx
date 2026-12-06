@@ -19,14 +19,14 @@ export default function RunsPage() {
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Runs</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Runs</h1>
         <Link href="/runs/new" className={buttonClass()}>New run</Link>
       </div>
 
       {error && <p className="mb-4 text-clay-600">{error}</p>}
       {!runs && !error && <p className="text-gray-500">Loading...</p>}
       {runs && runs.length === 0 && (
-        <div className="rounded bg-white p-8 text-center text-gray-500 border border-gray-200">
+        <div className="card p-8 text-center text-gray-500">
           No runs yet. Give one of your agents a task to see it work here.
         </div>
       )}
@@ -37,7 +37,7 @@ export default function RunsPage() {
             <li key={r.id}>
               <Link
                 href={`/runs/${r.id}`}
-                className="flex items-center justify-between gap-4 rounded bg-white p-4 border border-gray-200 hover:bg-gray-50"
+                className="card card-hover flex items-center justify-between gap-4 p-4"
               >
                 <div className="min-w-0">
                   <div className="truncate font-medium">{r.task}</div>

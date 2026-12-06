@@ -65,6 +65,7 @@ def llm_status(user: User = Depends(get_current_user)):
 def start_run(agent_id: int, body: RunIn, user: User = Depends(get_current_user),
               db: Session = Depends(get_db)):
     agent = _owned_agent(agent_id, user, db)
+    service.ensure_capacity(db, user.id)
     run = service.create_run(db, agent, body.task)
     service.launch(db.get_bind(), run.id)
     db.refresh(run)

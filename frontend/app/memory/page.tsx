@@ -70,7 +70,7 @@ export default function MemoryPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-1 text-2xl font-semibold">Agent memory</h1>
+      <h1 className="mb-1 text-3xl font-bold tracking-tight">Agent memory</h1>
       <p className="mb-6 text-sm text-gray-500">
         Long-term memory holds facts and preferences the agent keeps. Short-term memory is a short note
         about its most recent runs (the newest 20 are kept).
@@ -82,7 +82,7 @@ export default function MemoryPage() {
 
       {agentId !== null && (
         <>
-          <section className="mb-6 rounded bg-white p-4 border border-gray-200">
+          <section className="mb-6 card p-4">
             <h2 className="mb-2 font-semibold">Add a memory</h2>
             <div className="flex gap-2">
               <Select value={kind} onChange={(e) => setKind(e.target.value as "long" | "short")} className="!w-36 shrink-0">
@@ -107,7 +107,7 @@ export default function MemoryPage() {
                 key={f.id}
                 onClick={() => setFilter(f.id)}
                 className={`rounded px-3 py-1 text-sm ${
-                  filter === f.id ? "bg-leaf-100 text-leaf-900 border border-leaf-200" : "bg-white border border-gray-200 hover:bg-gray-100"
+                  filter === f.id ? "bg-sunset text-white border border-transparent shadow-sm" : "bg-white/80 border border-gray-200 hover:bg-white hover:border-gray-300"
                 }`}
               >
                 {f.label}
@@ -115,7 +115,7 @@ export default function MemoryPage() {
             ))}
           </div>
 
-          <section className="rounded bg-white p-4 border border-gray-200">
+          <section className="card p-4">
             {!items && <p className="text-gray-500">Loading...</p>}
             {items && items.length === 0 && <p className="text-gray-500">No memories yet.</p>}
             {items && items.length > 0 && (

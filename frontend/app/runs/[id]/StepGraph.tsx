@@ -27,8 +27,8 @@ function Node({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`w-full rounded border-l-4 bg-white p-3 text-left border border-gray-200 ${border} ${
-        selected ? "ring-2 ring-leaf-300" : ""
+      className={`w-full rounded-xl border-l-4 bg-white/90 p-3 text-left border border-gray-200 transition-all hover:-translate-y-0.5 hover:shadow-md ${border} ${
+        selected ? "ring-2 ring-brand-300" : ""
       } ${pulse ? "animate-pulse" : ""} ${onClick ? "hover:bg-gray-50" : "cursor-default"}`}
     >
       <div className="flex items-center justify-between gap-2">

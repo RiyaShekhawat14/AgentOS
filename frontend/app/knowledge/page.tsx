@@ -90,7 +90,7 @@ export default function KnowledgePage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-1 text-2xl font-semibold">Knowledge base</h1>
+      <h1 className="mb-1 text-3xl font-bold tracking-tight">Knowledge base</h1>
       <p className="mb-6 text-sm text-gray-500">
         Upload documents for an agent. When it works on a task, it reads the most relevant parts first.
       </p>
@@ -101,7 +101,7 @@ export default function KnowledgePage() {
 
       {agentId !== null && (
         <>
-          <section className="mb-6 rounded bg-white p-4 border border-gray-200">
+          <section className="mb-6 card p-4">
             <h2 className="mb-2 font-semibold">Upload a document</h2>
             <input
               type="file"
@@ -115,7 +115,7 @@ export default function KnowledgePage() {
             {error && <p className="mt-3 text-sm text-clay-700">{error}</p>}
           </section>
 
-          <section className="mb-6 rounded bg-white p-4 border border-gray-200">
+          <section className="mb-6 card p-4">
             <h2 className="mb-2 font-semibold">Documents</h2>
             {!docs && <p className="text-gray-500">Loading...</p>}
             {docs && docs.length === 0 && <p className="text-gray-500">Nothing uploaded for this agent yet.</p>}
@@ -134,7 +134,7 @@ export default function KnowledgePage() {
             )}
           </section>
 
-          <section className="rounded bg-white p-4 border border-gray-200">
+          <section className="card p-4">
             <h2 className="mb-2 font-semibold">Test the search</h2>
             <p className="mb-3 text-sm text-gray-500">Ask a question to see which parts of the documents the agent would read.</p>
             <div className="flex gap-2">
