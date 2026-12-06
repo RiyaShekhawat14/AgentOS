@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, clearToken, getToken } from "@/lib/api";
+import Alerts from "@/components/alerts/Alerts";
 
 // Small line icons (stroke only) so the menu reads at a glance without emoji.
 const ICON: Record<string, string> = {
@@ -12,6 +13,7 @@ const ICON: Record<string, string> = {
   "/knowledge": "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0v16M8 7h6",
   "/memory": "M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9 22h6",
   "/schedule": "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+  "/audit": "M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01",
 };
 
 const NAV = [
@@ -21,6 +23,7 @@ const NAV = [
   { href: "/knowledge", label: "Knowledge" },
   { href: "/memory", label: "Memory" },
   { href: "/schedule", label: "Schedule" },
+  { href: "/audit", label: "Audit log" },
 ];
 
 function Icon({ path }: { path: string }) {
@@ -166,10 +169,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="relative min-w-0 flex-1 overflow-x-hidden">
+        {/* Alerts bell: in the top bar on phones, above the page on larger screens. */}
+        <div className="fixed right-16 top-2 z-40 lg:absolute lg:right-10 lg:top-5">
+          <Alerts />
+        </div>
         {/* Soft sunrise colour behind every page. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-brand-50 via-blush-50/50 to-transparent" />
         <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-blush-200/40 blur-3xl" />
-        <div key={pathname} className="animate-rise px-4 pb-10 pt-20 sm:px-8 lg:px-10 lg:pt-8">
+        <div key={pathname} className="animate-rise px-4 pb-10 pt-20 sm:px-8 lg:px-10 lg:pt-[4.5rem]">
           {children}
         </div>
       </main>
