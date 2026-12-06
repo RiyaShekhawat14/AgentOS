@@ -16,6 +16,7 @@ from backend.tools.router import router as files_router
 from backend.approval.router import router as approval_router
 from backend.runs.router import router as runs_router
 from backend.scheduler.router import router as schedule_router
+from backend.audit.router import router as audit_router
 from backend.scheduler import service as scheduler_service
 from backend.db import models  # noqa: F401  (registers the tables)
 from backend.db.session import Base, SessionLocal, engine
@@ -86,6 +87,7 @@ app.include_router(rag_router)
 app.include_router(memory_router)
 app.include_router(metrics_router)
 app.include_router(schedule_router)
+app.include_router(audit_router)
 
 @app.get("/health")
 def health():
