@@ -1,6 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+import os
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -65,11 +66,15 @@ async def security_headers(request: Request, call_next):
 
 # The website normally calls the API through its own /api address, so CORS is only needed
 # when a page calls the backend directly (for example a frontend started with NEXT_PUBLIC_API_URL).
+# When the website is hosted elsewhere (e.g. Vercel), put its address in CORS_ORIGINS,
+# separated by commas: CORS_ORIGINS=https://my-app.vercel.app
+_extra_origins = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        *_extra_origins,
     ],
     allow_credentials=True,
     allow_methods=["*"],

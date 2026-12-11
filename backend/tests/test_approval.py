@@ -170,3 +170,11 @@ def test_api_reject_and_not_found(client, db_session):
     assert client.get("/runs/999/approvals", headers=owner).status_code == 404
     other_run, other_step = make_run(db_session, user_id=1)
     assert client.post(f"/runs/{run.id}/steps/{other_step.id}/approve", headers=owner).status_code == 404
+
+
+def test_code_tool_can_be_turned_off_for_the_whole_server(monkeypatch):
+    from backend.approval.policy import decide
+    assert decide(["code"], {}, "code").mode == "ask"
+    monkeypatch.setenv("DISABLE_CODE_TOOL", "1")
+    assert decide(["code"], {"code": "auto"}, "code").mode == "blocked"
+    assert decide(["calculator"], {}, "calculator").mode == "auto"  # other tools are not affected

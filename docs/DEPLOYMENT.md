@@ -7,7 +7,6 @@ docker compose -f infra/docker-compose.yml up -d      # Postgres + Redis only
 python -m contracts.seed                               # tables + demo data (safe to repeat)
 uvicorn backend.main:app --reload                      # backend on :8000
 cd frontend && npm run dev                             # frontend on :3000
-ollama serve                                           # local LLM
 ```
 
 Start Docker Desktop first on Windows. Demo login: `demo@agentos.dev` / `demo123`.
@@ -28,7 +27,7 @@ docker compose --env-file .env -f infra/docker-compose.yml --profile full up --b
 
 - `--env-file .env` is needed because Docker Compose otherwise looks for `.env` next to the compose file (in `infra/`).
 - The backend container creates the tables and demo data when it starts, then starts the API.
-- Ollama runs on your own computer; the backend reaches it at `host.docker.internal:11434`.
+- The language model is Groq (a hosted API). Put `GROQ_API_KEY` in `.env`.
 - Uploaded CSV files live in the `storage` volume and the database in the `pgdata` volume. `docker compose ... down` keeps them; `down -v` deletes them.
 - The browser only talks to the frontend: calls to `/api/...` are forwarded to the backend (`BACKEND_URL`, built in; `http://backend:8000` inside Docker). The backend port can change without rebuilding the frontend.
 - The first backend build is slow (PyTorch and the embedding model are downloaded). Later builds reuse the cache.

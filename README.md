@@ -4,7 +4,7 @@ AI-powered autonomous operations agent platform. You create an agent, choose whi
 
 Built by Riya Shekhawat and Khushi Akhar (B.E. AI & Data Science, MBM University) as a minor project.
 
-**Stack:** Next.js + TypeScript + Tailwind (frontend), FastAPI + SQLAlchemy (backend), LangGraph (agent loop), Ollama (local LLM), Postgres + pgvector, Redis.
+**Stack:** Next.js + TypeScript + Tailwind (frontend), FastAPI + SQLAlchemy (backend), LangGraph (agent loop), Groq (hosted LLM API), Postgres + pgvector, Redis.
 
 ## How a run works
 
@@ -45,7 +45,7 @@ Until the run page is built, start and watch runs from the API docs at http://lo
 
 ## Setup
 
-You need Python 3.10+, Node 20+, Docker, and [Ollama](https://ollama.com).
+You need Python 3.10+, Node 20+, Docker, and a free [Groq API key](https://console.groq.com/keys).
 
 ```bash
 # 1. settings
@@ -62,9 +62,7 @@ uvicorn backend.main:app --reload
 # 4. frontend (a second terminal)
 cd frontend && npm install && npm run dev
 
-# 5. local LLM (a third terminal, if Ollama is not already running)
-ollama pull qwen2.5
-ollama serve
+# 5. language model: put your Groq key in .env (GROQ_API_KEY=...), nothing to start
 ```
 
 - App: http://localhost:3000 (click **Register** on the login page to create your account, or log in as the demo user `demo@agentos.dev` / `demo123`)
@@ -81,8 +79,10 @@ Use a model that follows instructions well (for example `qwen2.5` or `llama3.1`)
 | `REDIS_URL` | Redis connection | local Redis |
 | `JWT_SECRET` | Secret for login tokens, at least 32 characters. If missing, a random one is used and everyone is logged out on restart | random |
 | `JWT_EXPIRE_HOURS` | How long a login lasts | `24` |
-| `OLLAMA_BASE_URL` | Where Ollama runs | `http://localhost:11434` |
-| `OLLAMA_MODEL` | Model the agents use | `qwen2.5` |
+| `GROQ_API_KEY` | Your Groq API key (required) | empty |
+| `GROQ_MODEL` | Model the agents use | `llama-3.3-70b-versatile` |
+| `CORS_ORIGINS` | Website addresses allowed to call the API directly (comma separated) | empty |
+| `DISABLE_CODE_TOOL` | Set to `1` to turn off the `code` tool on a public server | off |
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
 | `MAX_PARALLEL_MODEL_CALLS` | Model calls at the same time (runs waiting for you do not count) | `2` |
@@ -107,7 +107,7 @@ All endpoints except register and login need a login token. Each user only sees 
 | `GET /runs/{id}/approvals` | Steps waiting for your approval |
 | `POST /runs/{id}/steps/{step_id}/approve` or `/reject` | Answer an approval |
 | `POST /runs/{id}/stop` | Stop a run |
-| `GET /llm/status` | Is Ollama ready? |
+| `GET /llm/status` | Is the model ready? |
 | `GET/POST /agents/{id}/knowledge`, `DELETE /agents/{id}/knowledge/{doc_id}`, `GET /agents/{id}/knowledge/search` | Documents the agent can read (RAG) |
 | `GET/POST /agents/{id}/memory`, `DELETE /memory/{id}` | Agent memory |
 | `GET /metrics` | Numbers for the dashboard |
@@ -119,7 +119,7 @@ All endpoints except register and login need a login token. Each user only sees 
 docker compose --env-file .env -f infra/docker-compose.yml --profile full up --build -d
 ```
 
-Starts Postgres, Redis, the backend (http://localhost:8000) and the frontend (http://localhost:3000). Ollama still runs on your own computer. More in `docs/DEPLOYMENT.md`.
+Starts Postgres, Redis, the backend (http://localhost:8000) and the frontend (http://localhost:3000). The language model is Groq, so put `GROQ_API_KEY` in `.env`. More in `docs/DEPLOYMENT.md`.
 
 ## Tests
 
@@ -128,7 +128,7 @@ pip install -r backend/requirements-dev.txt
 python -m pytest backend/tests
 ```
 
-The tests use an in-memory database and a fake model, so they need no Docker and no Ollama. GitHub Actions runs them, plus the frontend lint and build, on every push and pull request.
+The tests use an in-memory database and a fake model, so they need no Docker and no Groq key. GitHub Actions runs them, plus the frontend lint and build, on every push and pull request.
 
 More documents: `docs/ARCHITECTURE.md` (how it fits together), `docs/API.md` (every endpoint), `docs/DEPLOYMENT.md` (Docker and CI).
 

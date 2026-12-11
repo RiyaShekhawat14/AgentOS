@@ -6,7 +6,7 @@ pgvector
 pydantic
 python-dotenv
 redis
-sentence-transformers
+fastembed
 pypdf
 python-multipart
 PyJWT

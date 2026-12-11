@@ -12,7 +12,7 @@ flowchart LR
     FE -.->|"live steps (SSE)"| API
     API --> DB[(PostgreSQL + pgvector)]
     API --> ENG[Run engine - LangGraph]
-    ENG --> LLM[Ollama - local LLM]
+    ENG --> LLM[Groq - hosted LLM API]
     ENG --> TOOLS[Tools: web search, calculator, CSV reader, code]
     ENG -->|retrieve| RAG[Knowledge base]
     ENG -->|get / save| MEM[Memory]
