@@ -28,6 +28,8 @@ class State(TypedDict, total=False):
     route: str
     answer: str
     remember: str
+    plan: list
+    nudged: bool  # True once the model was told to use a tool it skipped (only done once)
 
 
 def _default_retrieve(agent_id, query, k=4):
@@ -155,7 +157,8 @@ class RunEngine:
         g.add_edge(START, "init")
         g.add_conditional_edges("init", route, {"plan": "plan", "end": END})
         g.add_conditional_edges("plan", route, {"decide": "decide", "end": END})
-        g.add_conditional_edges("decide", route, {"final": "finish", "tool": "guard", "end": END})
+        g.add_conditional_edges("decide", route, {"final": "finish", "tool": "guard",
+                                                  "decide": "decide", "end": END})
         g.add_conditional_edges("guard", route, {"execute": "execute", "approve": "approve",
                                                  "decide": "decide", "end": END})
         g.add_conditional_edges("approve", route, {"execute": "execute", "decide": "decide", "end": END})
@@ -192,7 +195,8 @@ class RunEngine:
             plan = [str(p)[:300] for p in data["plan"][:6]]
         self._step("plan", output={"plan": plan}, ms=int((self.clock() - t0) * 1000))
         note = "Your plan: " + "; ".join(plan) if plan else "Work step by step."
-        return {"route": "decide", "messages": state["messages"] + [{"role": "user", "content": note}]}
+        return {"route": "decide", "plan": plan,
+                "messages": state["messages"] + [{"role": "user", "content": note}]}
 
     def _decide(self, state: State):
         stop = self._alive_or_end()
@@ -204,6 +208,16 @@ class RunEngine:
             messages = messages + [{"role": "user", "content": prompts.FORCE_FINAL}]
         action, raw = self._ask(messages, allow_tools=not out_of_calls)
         update = {"messages": state["messages"] + [{"role": "assistant", "content": raw}], "action": action}
+        if action["action"] == "final" and state["tool_calls"] == 0 and not state.get("nudged"):
+            # Some models plan to use a tool and then answer from memory (and get sums wrong).
+            # If the task or plan names a tool this agent may use, send the model back once.
+            usable = [t for t in self.agent.tools or []
+                      if decide(self.agent.tools, self.agent.permissions, t).mode != "blocked"]
+            wanted = prompts.tools_named(f"{self.run.task} {' '.join(state.get('plan') or [])}", usable)
+            if wanted:
+                reminder = prompts.USE_TOOL_REMINDER.format(tools=", ".join(wanted))
+                return {"route": "decide", "nudged": True,
+                        "messages": update["messages"] + [{"role": "user", "content": reminder}]}
         if action["action"] == "final":
             return {**update, "route": "final", "answer": action["answer"].strip(),
                     "remember": str(action.get("remember") or "").strip()}

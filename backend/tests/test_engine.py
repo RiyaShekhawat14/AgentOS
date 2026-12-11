@@ -253,3 +253,56 @@ def test_broken_knowledge_or_memory_does_not_stop_the_run(setup, db_session):
 
     _, run, _ = run_engine(db_session, rid, [PLAN, final("fine")], retrieve=boom, memory_get=boom, memory_save=boom)
     assert run.status == "done"
+
+
+# ---------- the model plans to use a tool but tries to answer from memory ----------
+PLAN_CALC = {"plan": ["Use the calculator tool to multiply", "Return the result"]}
+
+
+def test_skipped_tool_is_demanded_once_then_used(setup, db_session):
+    rid = setup()
+    llm, run, steps = run_engine(db_session, rid, [
+        PLAN_CALC, final("83,838,105"), tool("calculator", expression="12*7"), final("It is 84")])
+    assert run.status == "done"
+    assert [s.type for s in steps] == ["plan", "tool", "observe"]  # the wrong answer was never saved
+    assert steps[-1].output == {"answer": "It is 84"}
+    assert "have not used any tool" in llm.calls[2][-1]["content"]
+
+
+def test_skipped_tool_goes_through_approval_when_ask_first(setup, db_session, monkeypatch):
+    rid = setup(permissions={"calculator": "ask"})
+    monkeypatch.setattr(graph, "APPROVAL_TIMEOUT", 2)
+    _, run, steps = run_engine(db_session, rid, [
+        PLAN_CALC, final("guess"), tool("calculator", expression="12*7"), final("gave up")])
+    t = [s for s in steps if s.type == "tool"][0]
+    assert t.status == "rejected" and "in time" in t.output["error"]  # it asked, and nobody answered
+
+
+def test_model_is_only_nudged_once(setup, db_session):
+    rid = setup()
+    llm, run, steps = run_engine(db_session, rid, [PLAN_CALC, final("first"), final("second")])
+    assert run.status == "done" and steps[-1].output == {"answer": "second"}
+    assert [s.type for s in steps] == ["plan", "observe"]
+
+
+def test_no_nudge_when_nothing_names_a_tool(setup, db_session):
+    rid = setup()
+    llm, run, _ = run_engine(db_session, rid, [PLAN, final("84")])
+    assert run.status == "done" and len(llm.calls) == 2
+
+
+def test_no_nudge_for_a_blocked_tool(setup, db_session):
+    rid = setup(tools=("calculator",), permissions={"calculator": "blocked"})
+    llm, run, _ = run_engine(db_session, rid, [PLAN_CALC, final("84")])
+    assert run.status == "done" and len(llm.calls) == 2
+
+
+def test_tools_named():
+    from backend.engine.prompts import tools_named
+    allowed = ["web_search", "calculator", "csv_reader", "code"]
+    assert tools_named("Use the web_search tool", allowed) == ["web_search"]
+    assert tools_named("do a web search and calculator", allowed) == ["web_search", "calculator"]
+    assert tools_named("read the csv reader output", allowed) == ["csv_reader"]
+    assert tools_named("explain this code and encode it", allowed) == []
+    assert tools_named("run it with the code tool", allowed) == ["code"]
+    assert tools_named("", allowed) == []

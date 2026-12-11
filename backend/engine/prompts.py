@@ -14,7 +14,26 @@ FORCE_FINAL = (
     "You have used all the tool calls you are allowed. Give your best final answer now from what "
     'you already know. Reply with JSON only: {"action": "final", "answer": "..."}'
 )
+USE_TOOL_REMINDER = (
+    "You have not used any tool yet, but the task or your plan calls for: {tools}. "
+    "Do not answer from memory. Reply with ONE JSON object that calls the tool now, "
+    '{{"action": "tool", "thought": "...", "tool": "<name>", "args": {{...}}}}. '
+    "Give a final answer only after you have read the tool result."
+)
 OBSERVATION_LIMIT = 2000
+
+
+def tools_named(text: str, tools: list[str]) -> list[str]:
+    """Tools that the text names, for example 'use the calculator tool' or 'web search'."""
+    low = (text or "").lower()
+    found = []
+    for name in tools:
+        # 'code' is also a normal word, so only 'code tool' counts for it.
+        pattern = r"\bcode tool\b" if name == "code" else \
+            r"\b(?:%s|%s)\b" % (re.escape(name), re.escape(name.replace("_", " ")))
+        if re.search(pattern, low):
+            found.append(name)
+    return found
 
 
 def build_system_prompt(instructions: str, tools: list[dict], memory: list[dict], docs: list[dict]) -> str:
@@ -38,7 +57,8 @@ def build_system_prompt(instructions: str, tools: list[dict], memory: list[dict]
         'To use a tool: {"action": "tool", "thought": "why", "tool": "<name>", "args": {...}}\n'
         'To finish: {"action": "final", "answer": "<clear answer for the user>", '
         '"remember": "<optional fact worth keeping for the future>"}\n'
-        "Rules: use tools for maths and data instead of guessing. If a tool fails, read the error "
+        "Rules: use tools for maths and data instead of guessing. If your plan or the task says to "
+        "use a tool, call it before you give the final answer. If a tool fails, read the error "
         "and fix your input or try another way. Never invent data.")
     return "\n\n".join(parts)
 
