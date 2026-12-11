@@ -16,10 +16,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install dependencies
-        # The tests do not need the heavy embedding model (they use a stand-in), so skip it here.
-        run: |
-          grep -v sentence-transformers backend/requirements.txt > /tmp/requirements-ci.txt
-          pip install -r /tmp/requirements-ci.txt -r backend/requirements-dev.txt
+        run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - name: Run tests
         run: python -m pytest backend/tests -q
 

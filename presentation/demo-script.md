@@ -5,7 +5,7 @@
 1. docker compose up -d (Postgres and Redis), then python -m contracts.seed (creates tables).
 2. Start the backend: uvicorn backend.main:app --reload (port 8000).
 3. Start the frontend: npm run dev inside frontend (port 3000).
-4. Start Ollama and make sure the model is pulled: ollama pull qwen2.5
+4. Make sure GROQ_API_KEY is set in .env (free key from console.groq.com).
 5. Keep a small CSV ready, for example sales.csv with columns date, product, amount.
 6. Open http://localhost:3000, register a new user, log in.
 
@@ -22,11 +22,11 @@
 | 4:00 | "The agent continues and gives the final answer." | Show the green Result card and the Final answer node. |
 | 4:30 | "I can reject or stop at any time." | Start a second run with a task that needs code. Click Reject, show the run explains what happened. (Or click Stop run.) |
 | 5:15 | "Everything is saved." | Open Runs list and show both runs with their status. |
-| 5:45 | "Tech: Next.js, FastAPI, LangGraph and a local Ollama model, 84 backend tests." | Show the slides, last two slides. |
+| 5:45 | "Tech: Next.js, FastAPI, LangGraph and a Groq-hosted Llama model, 84 backend tests." | Show the slides, last two slides. |
 
 ## If something goes wrong
 
-- Amber "model is not ready" warning: Ollama is not running or the model is missing. Run: ollama serve and ollama pull qwen2.5.
+- Amber "model is not ready" warning: GROQ_API_KEY is missing or wrong, or GROQ_MODEL is not available.
 - Run fails with a format error: the model gave a bad reply twice. Start the run again, or use a shorter task.
 - Nothing happens after Approve: refresh the run page; it falls back to polling and shows the latest state.
 - Keep a screen recording of one good run as a backup.

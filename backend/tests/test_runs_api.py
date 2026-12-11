@@ -123,7 +123,7 @@ def test_stream_replays_steps_and_ends_with_done(client, auth, agent_id, inline)
 def test_llm_status(client, auth, monkeypatch):
     class Stub:
         def status(self):
-            return {"ok": False, "model": "qwen2.5", "error": "Cannot reach Ollama"}
+            return {"ok": False, "model": "qwen2.5", "error": "Cannot reach Groq"}
 
     monkeypatch.setattr(runs_router, "get_llm", lambda: Stub())
-    assert client.get("/llm/status", headers=auth).json()["error"] == "Cannot reach Ollama"
+    assert client.get("/llm/status", headers=auth).json()["error"] == "Cannot reach Groq"

@@ -1,11 +1,12 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+import os
 import threading
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from backend.rag.router import router as rag_router
 from backend.memory.router import router as memory_router
@@ -16,9 +17,11 @@ from backend.tools.router import router as files_router
 from backend.approval.router import router as approval_router
 from backend.runs.router import router as runs_router
 from backend.scheduler.router import router as schedule_router
+from backend.audit.router import router as audit_router
 from backend.scheduler import service as scheduler_service
 from backend.db import models  # noqa: F401  (registers the tables)
-from backend.db.session import Base, engine
+from backend.db.session import Base, SessionLocal, engine
+from backend.runs.service import fail_interrupted_runs
 from fastapi.middleware.cors import CORSMiddleware
 
 def _prepare_database_and_scheduler() -> None:
@@ -30,6 +33,10 @@ def _prepare_database_and_scheduler() -> None:
     for _ in range(12):
         try:
             Base.metadata.create_all(engine)  # creates any table that is new since the last start
+            with SessionLocal() as db:
+                closed = fail_interrupted_runs(db)
+            if closed:
+                print(f"Marked {closed} unfinished run(s) from before the restart as failed.")
             scheduler_service.start()
             return
         except Exception as e:
@@ -47,18 +54,27 @@ async def lifespan(app: FastAPI):
 
 # Initialize FastAPI application
 app = FastAPI(title="AgentOS", lifespan=lifespan)
-from fastapi.middleware.cors import CORSMiddleware
 
-# The browser only lets the website call this API if the website's address is allowed here.
-# Any port on localhost / 127.0.0.1 is allowed, so it still works if the frontend starts on 3001.
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
 
-from fastapi.middleware.cors import CORSMiddleware
 
+# The website normally calls the API through its own /api address, so CORS is only needed
+# when a page calls the backend directly (for example a frontend started with NEXT_PUBLIC_API_URL).
+# When the website is hosted elsewhere (e.g. Vercel), put its address in CORS_ORIGINS,
+# separated by commas: CORS_ORIGINS=https://my-app.vercel.app
+_extra_origins = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        *_extra_origins,
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -76,6 +92,7 @@ app.include_router(rag_router)
 app.include_router(memory_router)
 app.include_router(metrics_router)
 app.include_router(schedule_router)
+app.include_router(audit_router)
 
 @app.get("/health")
 def health():
