@@ -186,9 +186,9 @@ def test_gives_up_after_too_many_bad_answers(setup, db_session):
 
 def test_model_unreachable_fails_cleanly(setup, db_session):
     rid = setup()
-    _, run, steps = run_engine(db_session, rid, [LLMError("Cannot reach Ollama at http://localhost:11434")])
+    _, run, steps = run_engine(db_session, rid, [LLMError("Cannot reach Groq at https://api.groq.com")])
     assert run.status == "failed" and run.ended is not None
-    assert steps[-1].type == "observe" and "Cannot reach Ollama" in steps[-1].output["error"]
+    assert steps[-1].type == "observe" and "Cannot reach Groq" in steps[-1].output["error"]
 
 
 def test_step_limit_forces_a_final_answer(setup, db_session, monkeypatch):

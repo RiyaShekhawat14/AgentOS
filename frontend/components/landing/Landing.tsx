@@ -91,10 +91,10 @@ const FEATURES = [
   { title: "Knowledge base", text: "Upload documents; agents search them and use what they find.", icon: "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0v16M8 7h6" },
   { title: "Agent memory", text: "Useful facts are kept between runs, and you can see or delete them.", icon: "M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9 22h6" },
   { title: "Schedules", text: "Run an agent every morning, every Monday, or whenever you like.", icon: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" },
-  { title: "Runs on your machine", text: "A local model through Ollama, so your data stays with you.", icon: "M4 6h16v10H4zM8 20h8M12 16v4" },
+  { title: "Fast open models", text: "Llama models served by Groq, so runs answer in seconds.", icon: "M4 6h16v10H4zM8 20h8M12 16v4" },
 ];
 
-const STACK = ["FastAPI", "LangGraph", "Ollama", "PostgreSQL + pgvector", "Redis", "Next.js"];
+const STACK = ["FastAPI", "LangGraph", "Groq", "PostgreSQL + pgvector", "Redis", "Next.js"];
 
 // Lets the page notice when someone logs out here or in another tab.
 const AUTH_EVENT = "agentos-auth";

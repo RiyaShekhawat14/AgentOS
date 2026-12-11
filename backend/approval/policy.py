@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
@@ -28,6 +29,10 @@ def decide(enabled_tools: Iterable[str] | None, permissions: Mapping[str, str] |
     """
     if tool not in DEFAULT_MODES:
         return Decision("blocked", f"'{tool}' is not a known tool.")
+    # On a public website, anyone can register and approve their own code run. Set
+    # DISABLE_CODE_TOOL=1 on the server to turn the tool off for everyone.
+    if tool == "code" and os.getenv("DISABLE_CODE_TOOL", "").lower() in ("1", "true", "yes"):
+        return Decision("blocked", "The code tool is turned off on this server.")
     if tool not in (enabled_tools or []):
         return Decision("blocked", f"'{tool}' is not enabled for this agent.")
     chosen = (permissions or {}).get(tool)
