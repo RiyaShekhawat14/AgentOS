@@ -6,7 +6,7 @@ import urllib.request
 
 # Groq has an OpenAI-compatible API (https://console.groq.com/docs).
 DEFAULT_URL = "https://api.groq.com/openai/v1"
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 # The free plan has a small tokens-per-minute limit, so a few parallel calls at most.
 # Runs waiting for a human do not hold a slot, because the limit is on model calls, not on runs.
