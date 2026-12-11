@@ -6,9 +6,13 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql+psycopg2://agentos:agentos@localhost:5432/agentos",
 )
-# Hosted databases (Neon, Render, Heroku) often give "postgres://..." which SQLAlchemy rejects.
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+# Hosted databases (Neon, Render, Heroku) give "postgres://..." or "postgresql://...".
+# Newer SQLAlchemy reads a plain "postgresql://" as the psycopg (v3) driver, but this project
+# installs psycopg2, so name the driver explicitly.
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(_prefix):]
+        break
 # Give up if the database does not answer, so a database problem shows up as a clear error
 # instead of making every request hang. Free hosted databases need a few seconds to wake up.
 _connect_args = (
