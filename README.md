@@ -1,55 +1,96 @@
 # AgentOS
 
-AI-powered autonomous operations agent platform. You create an agent, choose which tools it may use, give it a task, and watch it plan, work and answer. Risky actions wait for your approval.
+**An AI operations platform where you build an agent, choose what it is allowed to do, give it a task, and watch it plan, work and answer. Risky actions wait for your approval.**
 
-Built by Riya Shekhawat and Khushi Akhar (B.E. AI & Data Science, MBM University) as a minor project.
+## Live demo
 
-**Stack:** Next.js + TypeScript + Tailwind (frontend), FastAPI + SQLAlchemy (backend), LangGraph (agent loop), Groq (hosted LLM API), Postgres + pgvector, Redis.
-
-## How a run works
-
-1. You write a task for an agent.
-2. The agent loads its instructions, memory and the most relevant parts of your documents.
-3. It writes a short plan, then repeats: choose a tool, check the permission, run it, read the result.
-4. A tool is `auto` (runs now), `ask` (waits for you to Approve or Reject) or `blocked` (never runs). The `code` tool asks by default.
-5. It gives a final answer and saves a short memory of the run.
-
-Limits: 8 tool calls per run, 300 seconds per run (time spent waiting for you is not counted). You can stop a run at any time.
-
-## Tools
-
-| Tool | What it does |
+| | Link |
 | --- | --- |
-| `web_search` | Searches the internet (DuckDuckGo) and returns title, link and snippet |
-| `calculator` | Safe maths: arithmetic, percentages, mean, min, max... |
-| `csv_reader` | Reads a CSV uploaded to the agent: columns, sample rows, totals by group, outliers |
-| `code` | Runs a short Python script (10 second and 256 MB limit). Asks first by default |
+| Website | https://agentos-frontend-olive.vercel.app |
+| API | https://agentos-backend-t616.onrender.com |
+| API docs (try every endpoint) | https://agentos-backend-t616.onrender.com/docs |
 
-## What is ready
+- Register a new account, or log in as the demo user `demo@agentos.dev` / `demo123`. The demo account is public, so do not store anything private in it.
+- The demo runs on free hosting. If nobody has used it for about 15 minutes the server is asleep, and the first request can take up to a minute. Wait and retry.
+- The `code` tool is switched off on the public demo, because it runs Python on the server.
 
-| Part | Status |
+Built by **Riya Shekhawat** and **Khushi Akhar** (B.E. AI & Data Science, MBM University) as a minor project.
+
+## What it does
+
+1. You **create an agent**: a name, instructions, and the tools it may use.
+2. You give it a **task**, for example "Find the average order value in my sales CSV".
+3. The agent loads its instructions, its memory and the most relevant parts of your documents.
+4. It writes a short plan, then repeats: **choose a tool, check the permission, run it, read the result**.
+5. Every tool has a permission: `auto` (runs now), `ask` (waits for you to **Approve** or **Reject**) or `blocked` (never runs).
+6. It gives a final answer and saves a short memory of the run.
+
+You watch every step live, and you can stop a run at any time. Each run is limited to 8 tool calls and 300 seconds (time spent waiting for you is not counted).
+
+## Features
+
+| Feature | What you get |
 | --- | --- |
-| Agent builder (create, edit, delete agents; choose tools and permissions) | Done (API + UI) |
-| Tools and CSV upload API | Done (API) |
-| Permissions and approve / reject | Done (API) |
-| Run engine, runs API, live stream | Done (API) |
-| Run page (live step graph, approve buttons, result) | Done (UI) |
-| Login and app shell | Done (API + UI) |
-| Knowledge base (RAG): upload, list, delete, test search | Done (API + UI) |
-| Memory: short and long term, viewer page | Done (API + UI) |
-| Dashboard: cards and charts | Done (API + UI) |
-| Scheduler: recurring runs | Done (API + UI) |
-| Docker for the whole app, CI, docs | Done, see `docs/` |
+| **Agent builder** | Create, edit and delete agents. Pick tools and a permission for each one. |
+| **Live run monitor** | A step graph that updates as the agent works, with Approve and Reject buttons and the final result. |
+| **Human approval** | Risky tools pause the run until a person decides. |
+| **Knowledge base (RAG)** | Upload PDF, TXT, CSV or MD files (up to 10 MB). The agent searches them by meaning. |
+| **Memory** | Short-term notes about recent runs and long-term facts per agent, with a viewer page. |
+| **Scheduler** | Recurring runs from a cron schedule, which survive a restart. |
+| **Dashboard** | Cards and charts for runs, success rate and tool use. |
+| **Audit log and alerts** | A timeline of what happened in every run, with alerts for failures and approvals. |
+| **Login and safety limits** | JWT login, bcrypt passwords, logout that revokes the token, login attempt limits, run caps. |
 
-Until the run page is built, start and watch runs from the API docs at http://localhost:8000/docs (log in with `POST /auth/login`, copy the token, press **Authorize**).
+## Tools the agent can use
 
-## Setup
+| Tool | What it does | Default permission |
+| --- | --- | --- |
+| `web_search` | Searches the internet (DuckDuckGo) and returns title, link and snippet | auto |
+| `calculator` | Safe maths: arithmetic, percentages, mean, min, max | auto |
+| `csv_reader` | Reads a CSV uploaded to the agent: columns, sample rows, totals by group, outliers | auto |
+| `code` | Runs a short Python script (10 second and 256 MB limit) | ask |
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, Recharts |
+| Backend | FastAPI, SQLAlchemy, APScheduler |
+| Agent loop | LangGraph |
+| Language model | Groq API (default `llama-3.3-70b-versatile`) |
+| Embeddings | `all-MiniLM-L6-v2` (384 dimensions) through fastembed |
+| Database | PostgreSQL with pgvector |
+| Cache and limits | Redis (optional, falls back to memory) |
+| Infrastructure | Docker, GitHub Actions CI |
+| Hosting (demo) | Vercel (frontend), Render (backend), Neon (database) |
+
+## Architecture
+
+```
+User in browser
+      |
+Next.js frontend  --(REST calls with login token, live steps by SSE)-->  FastAPI backend
+                                                                              |
+        +---------------------------+------------------+----------------------+
+        |                           |                  |                      |
+ PostgreSQL + pgvector      Run engine (LangGraph)   Scheduler          Auth, metrics, audit
+ (users, agents, runs,             |                (starts runs
+  steps, documents,                +--> Groq API     on a schedule)
+  embeddings, memories)            +--> Tools: web search, calculator, CSV reader, code
+                                   +--> Knowledge base (search by meaning)
+                                   +--> Memory (short and long term)
+```
+
+More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Run it on your computer
 
 You need Python 3.10+, Node 20+, Docker, and a free [Groq API key](https://console.groq.com/keys).
 
 ```bash
 # 1. settings
 cp .env.example .env            # on Windows PowerShell: copy .env.example .env
+# open .env and set GROQ_API_KEY and JWT_SECRET
 
 # 2. database and redis
 docker compose -f infra/docker-compose.yml up -d
@@ -61,39 +102,88 @@ uvicorn backend.main:app --reload
 
 # 4. frontend (a second terminal)
 cd frontend && npm install && npm run dev
-
-# 5. language model: put your Groq key in .env (GROQ_API_KEY=...), nothing to start
 ```
 
-- App: http://localhost:3000 (click **Register** on the login page to create your account, or log in as the demo user `demo@agentos.dev` / `demo123`)
+- App: http://localhost:3000
 - API docs: http://localhost:8000/docs
-- Check that the model is ready: `GET /llm/status` in the API docs.
+- Check the model is ready: `GET /llm/status` in the API docs.
 
-Use a model that follows instructions well (for example `qwen2.5` or `llama3.1`). Very small models may break the JSON format the agent needs.
+Make a secret for `JWT_SECRET` with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+### Everything in Docker
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml --profile full up --build -d
+```
+
+This starts Postgres, Redis, the backend (http://localhost:8000) and the frontend (http://localhost:3000).
+
+## Deploy it for free
+
+This is how the live demo is hosted. All four services have a free plan, but plans change, so check each pricing page.
+
+| Part | Service | Key settings |
+| --- | --- | --- |
+| Language model | [Groq](https://console.groq.com) | Create an API key |
+| Database | [Neon](https://neon.tech) | Create a project, copy the connection string |
+| Backend | [Render](https://render.com) (Docker) | Dockerfile path `./infra/backend.Dockerfile`, build context `.`, health check `/health` |
+| Frontend | [Vercel](https://vercel.com) | Root directory `frontend` |
+
+**Render environment variables**
+
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | The Neon connection string |
+| `JWT_SECRET` | A long random secret (32+ characters) |
+| `GROQ_API_KEY` | Your Groq key |
+| `DISABLE_CODE_TOOL` | `1` (recommended on a public server) |
+| `CORS_ORIGINS` | Your Vercel address, with no trailing slash |
+
+**Vercel environment variable**
+
+| Name | Value |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Your Render address, with no trailing slash and no `/api` |
+
+Deploy in this order: Groq, Neon, Render, Vercel, then add `CORS_ORIGINS` on Render. Because `NEXT_PUBLIC_API_URL` is read when the frontend is built, redeploy the frontend after changing it.
+
+**Limits of the free plans**
+
+- Render sleeps after about 15 minutes without traffic. The scheduler does not fire while it sleeps.
+- Files saved on Render's free disk, such as uploaded CSVs, are lost on restart. Knowledge-base documents are safe because they live in the database.
+- Groq's free plan has daily and per-minute limits. If you reach them, wait, or set `GROQ_MODEL` to a smaller model such as `llama-3.1-8b-instant`.
+
+More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Settings (`.env`)
 
 | Name | Meaning | Default |
 | --- | --- | --- |
 | `DATABASE_URL` | Postgres connection | the Docker database |
-| `REDIS_URL` | Redis connection | local Redis |
+| `REDIS_URL` | Redis connection (optional) | local Redis |
 | `JWT_SECRET` | Secret for login tokens, at least 32 characters. If missing, a random one is used and everyone is logged out on restart | random |
 | `JWT_EXPIRE_HOURS` | How long a login lasts | `24` |
 | `GROQ_API_KEY` | Your Groq API key (required) | empty |
 | `GROQ_MODEL` | Model the agents use | `llama-3.3-70b-versatile` |
 | `CORS_ORIGINS` | Website addresses allowed to call the API directly (comma separated) | empty |
 | `DISABLE_CODE_TOOL` | Set to `1` to turn off the `code` tool on a public server | off |
+| `DB_CONNECT_TIMEOUT` | Seconds to wait for the database (free databases need time to wake up) | `15` |
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
 | `MAX_PARALLEL_MODEL_CALLS` | Model calls at the same time (runs waiting for you do not count) | `2` |
 | `MAX_ACTIVE_RUNS_PER_USER` / `MAX_ACTIVE_RUNS` | Runs in progress per user / in total before new ones get "try again" | `3` / `20` |
-| `LOGIN_MAX_FAILS_PER_EMAIL` / `LOGIN_MAX_FAILS_PER_IP` | Wrong passwords allowed in `LOGIN_FAIL_WINDOW_SECONDS` before login is paused | `5` / `20` / `900` |
+| `LOGIN_MAX_FAILS_PER_EMAIL` / `LOGIN_MAX_FAILS_PER_IP` / `LOGIN_FAIL_WINDOW_SECONDS` | Wrong passwords allowed in the window before login is paused | `5` / `20` / `900` |
 | `STORAGE_DIR` | Folder for uploaded CSV files | `backend/storage` |
 | `BACKEND_URL` | Where the frontend forwards `/api` calls (set when building the frontend) | `http://localhost:8000` |
+| `NEXT_PUBLIC_API_URL` | Call a backend on another address directly (used on Vercel) | `/api` |
 
 ## API at a glance
 
-All endpoints except register and login need a login token. Each user only sees their own agents and runs.
+All endpoints except register, login and `/health` need a login token. Each user only sees their own data. The full list is in [`docs/API.md`](docs/API.md) and on the live `/docs` page.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -113,13 +203,15 @@ All endpoints except register and login need a login token. Each user only sees 
 | `GET /metrics` | Numbers for the dashboard |
 | `GET/POST /schedules`, `PATCH/DELETE /schedules/{id}`, `POST /schedules/{id}/run-now` | Recurring runs |
 
-## Run everything in Docker
+## Security
 
-```bash
-docker compose --env-file .env -f infra/docker-compose.yml --profile full up --build -d
-```
-
-Starts Postgres, Redis, the backend (http://localhost:8000) and the frontend (http://localhost:3000). The language model is Groq, so put `GROQ_API_KEY` in `.env`. More in `docs/DEPLOYMENT.md`.
+- Passwords are stored as bcrypt hashes, never as text.
+- Login gives a signed token (JWT). Logout revokes it on the server.
+- Every agent, run, document, memory and schedule is checked against the logged-in user. Someone else's data answers `404`.
+- Repeated wrong passwords pause login for that email and address.
+- Uploads are limited to known file types and 10 MB.
+- The `code` tool asks for approval by default, runs in an empty temporary folder with time and memory limits, and can be disabled with `DISABLE_CODE_TOOL=1`.
+- Secrets live in `.env` or in the hosting dashboard. `.env` is never committed.
 
 ## Tests
 
@@ -128,22 +220,24 @@ pip install -r backend/requirements-dev.txt
 python -m pytest backend/tests
 ```
 
-The tests use an in-memory database and a fake model, so they need no Docker and no Groq key. GitHub Actions runs them, plus the frontend lint and build, on every push and pull request.
-
-More documents: `docs/ARCHITECTURE.md` (how it fits together), `docs/API.md` (every endpoint), `docs/DEPLOYMENT.md` (Docker and CI).
+108 backend tests. They use an in-memory database and a fake model, so they need no Docker and no Groq key. GitHub Actions runs them, plus the frontend lint, type check and build, on every push and pull request.
 
 ## Folders
 
 ```
-backend/   agents, tools, approval, engine (LangGraph), runs, auth, rag, memory, metrics, scheduler, tests
-frontend/  Next.js app (agents, runs, dashboard, knowledge, memory, schedule)
+backend/   agents, tools, approval, engine (LangGraph), runs, auth, rag, memory, metrics, scheduler, audit, tests
+frontend/  Next.js app (agents, runs, dashboard, knowledge, memory, schedule, audit)
 contracts/ seed data shared by both of us
 infra/     docker-compose (Postgres + pgvector, Redis, optional backend and frontend) and Dockerfiles
-docs/      project documents
+docs/      architecture, API reference, deployment guide
 ```
 
-## Rules
+## Team
 
-- Each person edits only their own folders (see the Folder Structure PDF).
-- Do not change `backend/db/models.py` without telling the other person.
-- Work on a branch, merge by Pull Request.
+| Area | Owner |
+| --- | --- |
+| Agent builder, tools, approval, run engine, live run monitor | Riya Shekhawat |
+| Login and app shell, knowledge base, memory, dashboard, scheduler, Docker, CI, docs | Khushi Akhar |
+| Database tables and seed data | Shared |
+
+Working rules: each person edits only their own folders, tell the other person before changing `backend/db/models.py`, and work on a branch that is merged by pull request.
