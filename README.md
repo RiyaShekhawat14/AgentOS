@@ -12,7 +12,7 @@
 
 - Register a new account, or log in as the demo user `demo@agentos.dev` / `demo123`. The demo account is public, so do not store anything private in it.
 - The demo runs on free hosting. If nobody has used it for about 15 minutes the server is asleep, and the first request can take up to a minute. Wait and retry.
-- The `code` tool is switched off on the public demo, because it runs Python on the server.
+- The `code` and `test_runner` tools are switched off on the public demo, because they run Python on the server.
 
 Built by **Riya Shekhawat** and **Khushi Akhar** (B.E. AI & Data Science, MBM University) as a minor project.
 
@@ -49,6 +49,23 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | `calculator` | Safe maths: arithmetic, percentages, mean, min, max | auto |
 | `csv_reader` | Reads a CSV uploaded to the agent: columns, sample rows, totals by group, outliers | auto |
 | `code` | Runs a short Python script (10 second and 256 MB limit) | ask |
+
+Career tools (resume, interview prep, coding practice):
+
+| Tool | What it does | Default permission |
+| --- | --- | --- |
+| `resume_parser` | Reads an uploaded resume (PDF, DOCX, TXT, MD): contact details, links, sections, skills, missing sections | auto |
+| `jd_matcher` | Compares a resume with a job description: match score, matched and missing skills, tips | auto |
+| `resume_export` | Saves a tailored resume as a Word file in the agent's files | ask |
+| `question_bank` | Interview questions with key points (DSA, DBMS, OS, networks, OOP, Python, SQL, ML, system design, web, HR) | auto |
+| `answer_scorer` | Scores an answer out of 10: key points, STAR or example, clarity; lists what was missed | auto |
+| `web_fetch` | Reads one public web page (job post, company page). Local and private addresses are refused | auto |
+| `test_runner` | Runs a coding solution against test cases in the code sandbox. Off when `DISABLE_CODE_TOOL=1` | ask |
+| `code_linter` | Finds syntax errors, likely bugs and style issues in Python without running it | auto |
+| `github_reader` | Reads a public GitHub repository: description, files, README or one file | auto |
+
+Upload resumes, job descriptions and notes on the agent page (Files: .csv, .pdf, .docx, .txt, .md, up to 5 MB).
+Scores from `jd_matcher` and `answer_scorer` are guides for practice, not results of a real hiring system.
 
 ## Tech stack
 
@@ -170,14 +187,15 @@ More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | `GROQ_API_KEY` | Your Groq API key (required) | empty |
 | `GROQ_MODEL` | Model the agents use | `llama-3.3-70b-versatile` |
 | `CORS_ORIGINS` | Website addresses allowed to call the API directly (comma separated) | empty |
-| `DISABLE_CODE_TOOL` | Set to `1` to turn off the `code` tool on a public server | off |
+| `DISABLE_CODE_TOOL` | Set to `1` to turn off the `code` and `test_runner` tools on a public server | off |
 | `DB_CONNECT_TIMEOUT` | Seconds to wait for the database (free databases need time to wake up) | `15` |
+| `GITHUB_TOKEN` | Optional token for `github_reader` (higher request limit) | empty |
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
 | `MAX_PARALLEL_MODEL_CALLS` | Model calls at the same time (runs waiting for you do not count) | `2` |
 | `MAX_ACTIVE_RUNS_PER_USER` / `MAX_ACTIVE_RUNS` | Runs in progress per user / in total before new ones get "try again" | `3` / `20` |
 | `LOGIN_MAX_FAILS_PER_EMAIL` / `LOGIN_MAX_FAILS_PER_IP` / `LOGIN_FAIL_WINDOW_SECONDS` | Wrong passwords allowed in the window before login is paused | `5` / `20` / `900` |
-| `STORAGE_DIR` | Folder for uploaded CSV files | `backend/storage` |
+| `STORAGE_DIR` | Folder for files uploaded to agents | `backend/storage` |
 | `BACKEND_URL` | Where the frontend forwards `/api` calls (set when building the frontend) | `http://localhost:8000` |
 | `NEXT_PUBLIC_API_URL` | Call a backend on another address directly (used on Vercel) | `/api` |
 
@@ -190,7 +208,7 @@ All endpoints except register, login and `/health` need a login token. Each user
 | `POST /auth/register`, `POST /auth/login` | Create an account, get a token |
 | `POST /auth/logout` | End this login on the server (the token stops working) |
 | `GET/POST /agents`, `GET/PUT/DELETE /agents/{id}` | Agent builder |
-| `GET/POST /agents/{id}/files`, `DELETE /agents/{id}/files/{name}` | CSV files for the agent |
+| `GET/POST /agents/{id}/files`, `GET/DELETE /agents/{id}/files/{name}` | Agent files (CSV, resumes, job descriptions, notes): list, upload, download, delete |
 | `POST /agents/{id}/runs` | Start a run with `{ "task": "..." }` |
 | `GET /runs`, `GET /runs/{id}` | List runs, see steps and result |
 | `GET /runs/{id}/stream` | Live updates (Server-Sent Events) |
