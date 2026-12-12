@@ -41,6 +41,7 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | **Audit log and alerts** | A timeline of what happened in every run, with alerts for failures and approvals. |
 | **Resume tailor** | Match a resume with a job description, then rewrite it for that job and download a .docx. Skills or claims that are not in the original resume are removed. |
 | **Interview coach** | Practice questions by topic or written for a job description, one at a time, with a score out of 10, missed points, a sample answer and a session summary. |
+| **Chat** | Talk to an agent in a conversation. Each message is a normal run (tools, approvals, limits), sent with the last few turns as context. |
 | **Login and safety limits** | JWT login, bcrypt passwords, logout that revokes the token, login attempt limits, run caps. |
 
 ## Tools the agent can use
@@ -224,6 +225,7 @@ All endpoints except register, login and `/health` need a login token. Each user
 | `GET/POST /schedules`, `PATCH/DELETE /schedules/{id}`, `POST /schedules/{id}/run-now` | Recurring runs |
 | `POST /career/resume/analyze`, `POST /career/resume/tailor` | Resume match score, and a resume rewritten for a job (form data: `file` or `resume_text`, and `jd_text`) |
 | `GET /career/interview/topics`, `POST /career/interview/questions`, `POST /career/interview/answer` | Interview coach: questions by topic or from a job description, and a scored answer with a sample answer |
+| `GET/POST /chats`, `GET/DELETE /chats/{id}`, `POST /chats/{id}/messages` | Chat with an agent (each message starts a run) |
 
 ## Security
 
