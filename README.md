@@ -39,6 +39,7 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | **Scheduler** | Recurring runs from a cron schedule, which survive a restart. |
 | **Dashboard** | Cards and charts for runs, success rate and tool use. |
 | **Audit log and alerts** | A timeline of what happened in every run, with alerts for failures and approvals. |
+| **Resume tailor** | Match a resume with a job description, then rewrite it for that job and download a .docx. Skills or claims that are not in the original resume are removed. |
 | **Login and safety limits** | JWT login, bcrypt passwords, logout that revokes the token, login attempt limits, run caps. |
 
 ## Tools the agent can use
@@ -220,6 +221,7 @@ All endpoints except register, login and `/health` need a login token. Each user
 | `GET/POST /agents/{id}/memory`, `DELETE /memory/{id}` | Agent memory |
 | `GET /metrics` | Numbers for the dashboard |
 | `GET/POST /schedules`, `PATCH/DELETE /schedules/{id}`, `POST /schedules/{id}/run-now` | Recurring runs |
+| `POST /career/resume/analyze`, `POST /career/resume/tailor` | Resume match score, and a resume rewritten for a job (form data: `file` or `resume_text`, and `jd_text`) |
 
 ## Security
 
