@@ -4,6 +4,15 @@ export const TOOLS = [
   { id: "calculator", label: "Calculator", hint: "Maths and KPI calculations" },
   { id: "csv_reader", label: "File / CSV Reader", hint: "Read uploaded CSV files" },
   { id: "code", label: "Code Execution", hint: "Run Python code in a sandbox" },
+  { id: "resume_parser", label: "Resume Reader", hint: "Split an uploaded resume into sections and skills" },
+  { id: "jd_matcher", label: "Job Match", hint: "Compare a resume with a job description" },
+  { id: "resume_export", label: "Resume Export", hint: "Save a tailored resume as a Word file" },
+  { id: "question_bank", label: "Interview Questions", hint: "Practice questions with key points" },
+  { id: "answer_scorer", label: "Answer Scorer", hint: "Score an interview answer out of 10" },
+  { id: "web_fetch", label: "Web Page Reader", hint: "Read a job post or company page" },
+  { id: "test_runner", label: "Test Runner", hint: "Run a coding solution against test cases" },
+  { id: "code_linter", label: "Code Checker", hint: "Find bugs and style issues without running code" },
+  { id: "github_reader", label: "GitHub Reader", hint: "Read a public GitHub repository" },
 ] as const;
 
 export type ToolName = (typeof TOOLS)[number]["id"];
@@ -15,9 +24,11 @@ export const MODES: { id: PermissionMode; label: string }[] = [
   { id: "blocked", label: "Blocked" },
 ];
 
-// Risky tools ask for approval unless the user changes it.
+// Risky tools (they run code or write files) ask for approval unless the user changes it.
+// Mirrors DEFAULT_MODES in backend/approval/policy.py
+const ASK_FIRST: readonly ToolName[] = ["code", "test_runner", "resume_export"];
 export const defaultMode = (tool: ToolName): PermissionMode =>
-  tool === "code" ? "ask" : "auto";
+  ASK_FIRST.includes(tool) ? "ask" : "auto";
 
 export type Agent = {
   id: number;
