@@ -7,6 +7,7 @@ import Alerts from "@/components/alerts/Alerts";
 
 // Small line icons (stroke only) so the menu reads at a glance without emoji.
 const ICON: Record<string, string> = {
+  "/overview": "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10",
   "/dashboard": "M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z",
   "/agents": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0",
   "/runs": "M5 4l14 8-14 8z",
@@ -25,6 +26,7 @@ const NAV_GROUPS = [
   {
     title: "",
     items: [
+      { href: "/overview", label: "Overview" },
       { href: "/chat", label: "Chat" },
       { href: "/agents", label: "Agents" },
       { href: "/runs", label: "Runs" },
