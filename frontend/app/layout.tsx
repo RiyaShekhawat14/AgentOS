@@ -1,6 +1,9 @@
 import { Suspense } from "react";
-import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource-variable/bricolage-grotesque";
+// One plain, readable family for headings, text and numbers (IBM Plex).
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
 import Shell from "./(shell)/Shell";

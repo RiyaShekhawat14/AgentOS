@@ -26,7 +26,7 @@ export default function LoginPage() {
       const body = mode === "login" ? { email, password } : { email, name, password };
       const res = await api<{ token: string }>(`/auth/${mode}`, { method: "POST", body: JSON.stringify(body) });
       setToken(res.token);
-      router.replace("/dashboard");
+      router.replace("/overview");
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

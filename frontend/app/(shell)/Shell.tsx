@@ -7,6 +7,7 @@ import Alerts from "@/components/alerts/Alerts";
 
 // Small line icons (stroke only) so the menu reads at a glance without emoji.
 const ICON: Record<string, string> = {
+  "/overview": "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10",
   "/dashboard": "M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z",
   "/agents": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0",
   "/runs": "M5 4l14 8-14 8z",
@@ -20,19 +21,42 @@ const ICON: Record<string, string> = {
   "/marketing": "M3 6h18v12H3zM3 7l9 6 9-6",
 };
 
-const NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/agents", label: "Agents" },
-  { href: "/runs", label: "Runs" },
-  { href: "/chat", label: "Chat" },
-  { href: "/knowledge", label: "Knowledge" },
-  { href: "/memory", label: "Memory" },
-  { href: "/schedule", label: "Schedule" },
-  { href: "/audit", label: "Audit log" },
-  { href: "/resume", label: "Resume" },
-  { href: "/interview", label: "Interview" },
-  { href: "/marketing", label: "Marketing" },
+// Menu order: daily work first, then what agents know, the ready-made apps, and monitoring last.
+const NAV_GROUPS = [
+  {
+    title: "",
+    items: [
+      { href: "/overview", label: "Overview" },
+      { href: "/chat", label: "Chat" },
+      { href: "/agents", label: "Agents" },
+      { href: "/runs", label: "Runs" },
+      { href: "/schedule", label: "Schedule" },
+    ],
+  },
+  {
+    title: "Agent data",
+    items: [
+      { href: "/knowledge", label: "Knowledge" },
+      { href: "/memory", label: "Memory" },
+    ],
+  },
+  {
+    title: "Apps",
+    items: [
+      { href: "/resume", label: "Resume" },
+      { href: "/interview", label: "Interview" },
+      { href: "/marketing", label: "Marketing" },
+    ],
+  },
+  {
+    title: "Monitor",
+    items: [
+      { href: "/dashboard", label: "Dashboard" },
+      { href: "/audit", label: "Audit log" },
+    ],
+  },
 ];
+const NAV = NAV_GROUPS.flatMap((g) => g.items);
 
 function Icon({ path }: { path: string }) {
   return (
@@ -87,30 +111,46 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const nav = (
-    <nav className="flex-1 space-y-1 text-sm">
-      {NAV.map((n) => {
-        const active = pathname.startsWith(n.href);
-        return (
-          <Link
-            key={n.href}
-            href={n.href}
-            onClick={() => setMenuOpen(false)}
-            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
-              active
-                ? "bg-white/10 font-semibold text-white"
-                : "text-white/60 hover:translate-x-0.5 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            {active && <span className="bg-sunset absolute inset-y-2 left-0 w-1 rounded-full" />}
-            <span className={active ? "text-brand-300" : "text-white/50 group-hover:text-white/80"}>
-              <Icon path={ICON[n.href]} />
-            </span>
-            {n.label}
-          </Link>
-        );
-      })}
+    <nav className="flex-1 space-y-4 overflow-y-auto text-sm">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.title || "main"} className="space-y-1">
+          {group.title && (
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/35">{group.title}</p>
+          )}
+          {group.items.map((n) => {
+            const active = pathname.startsWith(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                onClick={() => setMenuOpen(false)}
+                className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 transition-all duration-200 ${
+                  active
+                    ? "bg-white/10 font-semibold text-white"
+                    : "text-white/60 hover:translate-x-0.5 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {active && <span className="bg-sunset absolute inset-y-2 left-0 w-1 rounded-full" />}
+                <span className={active ? "text-brand-300" : "text-white/50 group-hover:text-white/80"}>
+                  <Icon path={ICON[n.href]} />
+                </span>
+                {n.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
+
+  // End the session on the server too; log out locally even if that call fails. Then show the home page.
+  const logout = () => {
+    setMenuOpen(false);
+    api("/auth/logout", { method: "POST" }).catch(() => {}).finally(() => {
+      clearToken();
+      router.replace("/");
+    });
+  };
 
   const initials = user.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
@@ -125,32 +165,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <span className="font-display text-lg font-bold tracking-tight">AgentOS</span>
       </Link>
       <div className="relative flex flex-1 flex-col">{nav}</div>
-      <Link href="/" onClick={() => setMenuOpen(false)}
-            className="group relative mt-4 flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-white/50 transition-colors hover:bg-white/5 hover:text-white">
-        <Icon path="M3 11l9-7 9 7M5 10v10h14V10" />
-        Home page
-        <span className="ml-auto transition-transform group-hover:-translate-x-0.5">&larr;</span>
-      </Link>
       <div className="relative mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm">
         <div className="bg-sunset flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">
           {initials}
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{user.name}</div>
-          <button
-            onClick={() => {
-              // End the session on the server too; log out locally even if that call fails.
-              api("/auth/logout", { method: "POST" }).catch(() => {}).finally(() => {
-                clearToken();
-                router.replace("/");
-              });
-            }}
-            className="text-xs text-white/60 transition-colors hover:text-brand-300"
-          >
-            Log out
-          </button>
+          <div className="truncate text-xs text-white/50">{user.email}</div>
         </div>
       </div>
+      <button onClick={logout}
+              className="group relative mt-2 flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white">
+        <Icon path="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11" />
+        Log out
+      </button>
     </div>
   );
 
