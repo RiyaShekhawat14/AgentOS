@@ -42,6 +42,7 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | **Resume tailor** | Match a resume with a job description, then rewrite it for that job and download a .docx. Skills or claims that are not in the original resume are removed. |
 | **Interview coach** | Practice questions by topic or written for a job description, one at a time, with a score out of 10, missed points, a sample answer and a session summary. |
 | **Chat** | Talk to an agent in a conversation. Each message is a normal run (tools, approvals, limits), sent with the last few turns as context. |
+| **Marketing emails** | Mailing lists (only people who agreed), and an agent on a schedule writes the email every day. It waits in the Outbox until you approve, edit or reject it. Every email has an unsubscribe link. |
 | **Login and safety limits** | JWT login, bcrypt passwords, logout that revokes the token, login attempt limits, run caps. |
 
 ## Tools the agent can use
@@ -66,6 +67,7 @@ Career tools (resume, interview prep, coding practice):
 | `test_runner` | Runs a coding solution against test cases in the code sandbox. Off when `DISABLE_CODE_TOOL=1` | ask |
 | `code_linter` | Finds syntax errors, likely bugs and style issues in Python without running it | auto |
 | `github_reader` | Reads a public GitHub repository: description, files, README or one file | auto |
+| `queue_email` | Writes a marketing email for a mailing list into the Outbox. Nothing is sent until you approve it on the Marketing page | auto |
 
 Upload resumes, job descriptions and notes on the agent page (Files: .csv, .pdf, .docx, .txt, .md, up to 5 MB).
 Scores from `jd_matcher` and `answer_scorer` are guides for practice, not results of a real hiring system.
@@ -193,6 +195,11 @@ More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | `DISABLE_CODE_TOOL` | Set to `1` to turn off the `code` and `test_runner` tools on a public server | off |
 | `DB_CONNECT_TIMEOUT` | Seconds to wait for the database (free databases need time to wake up) | `15` |
 | `GITHUB_TOKEN` | Optional token for `github_reader` (higher request limit) | empty |
+| `EMAIL_PROVIDER` | How marketing emails are sent: `brevo` (HTTPS API, works on Render free) or `smtp` | empty (sending off) |
+| `BREVO_API_KEY` | Brevo API key, when `EMAIL_PROVIDER=brevo` | empty |
+| `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender address (verified with your provider) and name | empty |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_STARTTLS` | SMTP server, when `EMAIL_PROVIDER=smtp` (port 465 uses SSL). Render's free plan blocks SMTP ports | – / `587` / – / – / `1` |
+| `PUBLIC_API_URL` | Public address of this API, used in unsubscribe links | `http://localhost:8000` |
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
 | `MAX_PARALLEL_MODEL_CALLS` | Model calls at the same time (runs waiting for you do not count) | `2` |
@@ -226,6 +233,9 @@ All endpoints except register, login and `/health` need a login token. Each user
 | `POST /career/resume/analyze`, `POST /career/resume/tailor` | Resume match score, and a resume rewritten for a job (form data: `file` or `resume_text`, and `jd_text`) |
 | `GET /career/interview/topics`, `POST /career/interview/questions`, `POST /career/interview/answer` | Interview coach: questions by topic or from a job description, and a scored answer with a sample answer |
 | `GET/POST /chats`, `GET/DELETE /chats/{id}`, `POST /chats/{id}/messages` | Chat with an agent (each message starts a run) |
+| `GET /marketing/status`, `GET /marketing/lists`, `GET/POST /marketing/contacts`, `POST /marketing/contacts/import`, `DELETE /marketing/contacts/{id}` | Email set-up and mailing lists |
+| `GET /marketing/outbox`, `PATCH /marketing/outbox/{id}`, `POST /marketing/outbox/{id}/approve`, `POST /marketing/outbox/{id}/reject` | Emails written by agents: edit, approve (send) or reject |
+| `GET/POST /unsubscribe/{token}` | Public unsubscribe link in every email (no login) |
 
 ## Security
 
