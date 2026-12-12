@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from backend.auth.deps import get_current_user
@@ -12,6 +13,8 @@ from backend.tools.base import agent_data_dir
 router = APIRouter(prefix="/agents/{agent_id}/files", tags=["files"])
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
+# CSV for the CSV reader; resumes, job descriptions and notes for the career tools.
+ALLOWED_TYPES = (".csv", ".pdf", ".docx", ".txt", ".md")
 
 
 def _owned_agent(agent_id: int, user: User, db: Session) -> Agent:
@@ -23,8 +26,8 @@ def _owned_agent(agent_id: int, user: User, db: Session) -> Agent:
 
 def _safe_name(raw: str | None) -> str:
     name = re.sub(r"[^A-Za-z0-9._ -]", "_", Path(raw or "").name).strip()
-    if not name.lower().endswith(".csv") or len(name) < 5:
-        raise HTTPException(400, "Only .csv files are allowed")
+    if Path(name).suffix.lower() not in ALLOWED_TYPES or len(name) <= len(Path(name).suffix):
+        raise HTTPException(400, "Only .csv, .pdf, .docx, .txt and .md files are allowed")
     return name
 
 
@@ -32,7 +35,8 @@ def _safe_name(raw: str | None) -> str:
 def list_files(agent_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _owned_agent(agent_id, user, db)
     folder = agent_data_dir(agent_id)
-    files = sorted(folder.glob("*.csv")) if folder.is_dir() else []
+    files = sorted(f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in ALLOWED_TYPES) \
+        if folder.is_dir() else []
     return [{"name": f.name, "size": f.stat().st_size} for f in files]
 
 
@@ -48,6 +52,16 @@ async def upload_file(agent_id: int, file: UploadFile = File(...),
     folder.mkdir(parents=True, exist_ok=True)
     (folder / name).write_bytes(data)
     return {"name": name, "size": len(data)}
+
+
+@router.get("/{name}")
+def download_file(agent_id: int, name: str, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    _owned_agent(agent_id, user, db)
+    path = agent_data_dir(agent_id) / _safe_name(name)
+    if not path.is_file():
+        raise HTTPException(404, "File not found")
+    return FileResponse(path, filename=path.name)
 
 
 @router.delete("/{name}")

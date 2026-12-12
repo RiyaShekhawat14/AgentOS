@@ -22,15 +22,11 @@ def _cut(text: str) -> str:
     return text if len(text) <= MAX_OUTPUT else text[:MAX_OUTPUT] + "\n...[output cut]"
 
 
-def run(args: dict, ctx: ToolContext):
-    code = str(args.get("code", ""))
-    if not code.strip():
-        raise ToolError("Give Python code in 'code' and print() the answer.")
-    if len(code) > MAX_CODE_LENGTH:
-        raise ToolError("Code is too long.")
+def execute(code: str) -> subprocess.CompletedProcess:
+    """Run Python code in an empty temp folder with the time and memory limits (also used by test_runner)."""
     with tempfile.TemporaryDirectory(prefix="agentos_") as workdir:
         try:
-            done = subprocess.run(
+            return subprocess.run(
                 [sys.executable, "-I", "-c", code],
                 cwd=workdir, capture_output=True, text=True, timeout=TIMEOUT_SECONDS,
                 env={"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8"},
@@ -38,6 +34,15 @@ def run(args: dict, ctx: ToolContext):
             )
         except subprocess.TimeoutExpired:
             raise ToolError(f"Code took longer than {TIMEOUT_SECONDS} seconds and was stopped.")
+
+
+def run(args: dict, ctx: ToolContext):
+    code = str(args.get("code", ""))
+    if not code.strip():
+        raise ToolError("Give Python code in 'code' and print() the answer.")
+    if len(code) > MAX_CODE_LENGTH:
+        raise ToolError("Code is too long.")
+    done = execute(code)
     result = {"exit_code": done.returncode, "output": _cut(done.stdout)}
     if done.returncode != 0:
         raise ToolError(f"Code failed: {_cut(done.stderr).strip() or 'unknown error'}")
