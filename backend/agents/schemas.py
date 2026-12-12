@@ -2,7 +2,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Tool names an agent can be given. R3 (tools/) will implement these same names.
-ALLOWED_TOOLS = ("web_search", "calculator", "csv_reader", "code")
+ALLOWED_TOOLS = (
+    "web_search", "calculator", "csv_reader", "code",
+    "resume_parser", "jd_matcher", "resume_export",
+    "question_bank", "answer_scorer", "web_fetch",
+    "test_runner", "code_linter", "github_reader",
+)
 
 PermissionMode = Literal["auto", "ask", "blocked"]
 
