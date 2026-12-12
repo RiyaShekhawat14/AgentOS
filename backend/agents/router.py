@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from backend.agents.schemas import AgentIn, AgentOut
 from backend.auth.deps import get_current_user
-from backend.db.models import Agent, Document, Embedding, Memory, Run, Step, User
+from backend.db.models import Agent, Chat, ChatTurn, Document, Embedding, Memory, Run, Step, User
 from backend.db.session import get_db
 
 router = APIRouter(prefix="/agents", tags=["agents"])
@@ -62,6 +62,9 @@ def delete_agent(agent_id: int, db: Session = Depends(get_db),
     db.execute(delete(Embedding).where(Embedding.doc_id.in_(doc_ids)))
     db.execute(delete(Document).where(Document.agent_id == agent.id))
     db.execute(delete(Memory).where(Memory.agent_id == agent.id))
+    chat_ids = select(Chat.id).where(Chat.agent_id == agent.id)
+    db.execute(delete(ChatTurn).where(ChatTurn.chat_id.in_(chat_ids)))
+    db.execute(delete(Chat).where(Chat.agent_id == agent.id))
     db.execute(delete(Step).where(Step.run_id.in_(run_ids)))
     db.execute(delete(Run).where(Run.agent_id == agent.id))
     db.delete(agent)

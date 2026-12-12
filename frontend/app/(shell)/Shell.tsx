@@ -15,17 +15,23 @@ const ICON: Record<string, string> = {
   "/schedule": "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
   "/audit": "M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01",
   "/resume": "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  "/interview": "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
+  "/chat": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+  "/marketing": "M3 6h18v12H3zM3 7l9 6 9-6",
 };
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/agents", label: "Agents" },
   { href: "/runs", label: "Runs" },
+  { href: "/chat", label: "Chat" },
   { href: "/knowledge", label: "Knowledge" },
   { href: "/memory", label: "Memory" },
   { href: "/schedule", label: "Schedule" },
   { href: "/audit", label: "Audit log" },
   { href: "/resume", label: "Resume" },
+  { href: "/interview", label: "Interview" },
+  { href: "/marketing", label: "Marketing" },
 ];
 
 function Icon({ path }: { path: string }) {

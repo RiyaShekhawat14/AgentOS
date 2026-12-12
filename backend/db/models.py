@@ -74,3 +74,49 @@ class Schedule(Base):
     task: Mapped[str] = mapped_column(Text)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_run: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+class Chat(Base):
+    """A conversation with one agent. Each message becomes a normal run (tools, approvals, limits)."""
+    __tablename__ = "chats"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    agent_id: Mapped[int] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(120), default="New chat")
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class ChatTurn(Base):
+    """One message in a chat and the run that answers it."""
+    __tablename__ = "chat_turns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"))
+    run_id: Mapped[int] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"))
+    message: Mapped[str] = mapped_column(Text)
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class Contact(Base):
+    """A person who agreed to get emails, in one of the user's mailing lists."""
+    __tablename__ = "contacts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    list_name: Mapped[str] = mapped_column(String(60))
+    email: Mapped[str] = mapped_column(String(255))
+    name: Mapped[str] = mapped_column(String(100), default="")
+    subscribed: Mapped[bool] = mapped_column(Boolean, default=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True)  # for the unsubscribe link
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class OutboxEmail(Base):
+    """An email an agent wrote for a list. It is only sent after the user approves it."""
+    __tablename__ = "outbox_emails"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    agent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # no FK: kept after the agent is deleted
+    run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    list_name: Mapped[str] = mapped_column(String(60))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending/sent/rejected/failed
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    decided: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
