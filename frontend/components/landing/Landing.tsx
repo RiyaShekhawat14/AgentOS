@@ -327,7 +327,7 @@ export default function Landing() {
     };
   }, []);
 
-  const primaryHref = signedIn ? "/chat" : "/login";
+  const primaryHref = signedIn ? "/overview" : "/login";
   const primaryText = signedIn ? "Open AgentOS" : "Get started";
 
   return (
