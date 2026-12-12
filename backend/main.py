@@ -19,6 +19,7 @@ from backend.runs.router import router as runs_router
 from backend.scheduler.router import router as schedule_router
 from backend.audit.router import router as audit_router
 from backend.career.router import router as career_router
+from backend.agents.templates import router as templates_router
 from backend.chat.router import router as chat_router
 from backend.marketing.router import router as marketing_router
 from backend.scheduler import service as scheduler_service
@@ -98,6 +99,7 @@ app.include_router(schedule_router)
 app.include_router(audit_router)
 app.include_router(career_router)
 app.include_router(chat_router)
+app.include_router(templates_router)
 app.include_router(marketing_router)
 
 @app.get("/health")
