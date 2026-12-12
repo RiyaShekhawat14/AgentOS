@@ -17,6 +17,7 @@ const ICON: Record<string, string> = {
   "/resume": "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
   "/interview": "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   "/chat": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+  "/marketing": "M3 6h18v12H3zM3 7l9 6 9-6",
 };
 
 const NAV = [
@@ -30,6 +31,7 @@ const NAV = [
   { href: "/audit", label: "Audit log" },
   { href: "/resume", label: "Resume" },
   { href: "/interview", label: "Interview" },
+  { href: "/marketing", label: "Marketing" },
 ];
 
 function Icon({ path }: { path: string }) {

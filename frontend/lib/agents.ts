@@ -13,6 +13,7 @@ export const TOOLS = [
   { id: "test_runner", label: "Test Runner", hint: "Run a coding solution against test cases" },
   { id: "code_linter", label: "Code Checker", hint: "Find bugs and style issues without running code" },
   { id: "github_reader", label: "GitHub Reader", hint: "Read a public GitHub repository" },
+  { id: "queue_email", label: "Email to list (Outbox)", hint: "Write a marketing email; it waits for your approval" },
 ] as const;
 
 export type ToolName = (typeof TOOLS)[number]["id"];

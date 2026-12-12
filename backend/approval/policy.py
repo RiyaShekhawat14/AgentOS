@@ -18,6 +18,7 @@ DEFAULT_MODES = {
     "test_runner": "ask",  # runs code
     "code_linter": "auto",  # reads code, never runs it
     "github_reader": "auto",
+    "queue_email": "auto",  # only drafts: the Outbox asks before anything is sent
 }
 MODES = ("auto", "ask", "blocked")
 CODE_TOOLS = ("code", "test_runner")  # tools that run Python on the server

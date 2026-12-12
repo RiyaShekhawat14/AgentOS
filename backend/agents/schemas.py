@@ -7,6 +7,7 @@ ALLOWED_TOOLS = (
     "resume_parser", "jd_matcher", "resume_export",
     "question_bank", "answer_scorer", "web_fetch",
     "test_runner", "code_linter", "github_reader",
+    "queue_email",
 )
 
 PermissionMode = Literal["auto", "ask", "blocked"]
