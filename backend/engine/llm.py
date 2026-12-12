@@ -42,7 +42,8 @@ class GroqLLM:
             with urllib.request.urlopen(request, timeout=timeout or self.timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", errors="replace")[:300]
+            full = e.read().decode("utf-8", errors="replace")[:20000]
+            detail = full[:300]
             if e.code == 401:
                 raise LLMError("Groq rejected the API key (401). Check GROQ_API_KEY.")
             if e.code == 404:
@@ -51,7 +52,7 @@ class GroqLLM:
                 raise LLMError("Groq rate limit reached (free plan). Wait a minute and try again.")
             err = LLMError(f"Groq returned an error ({e.code}): {detail}")
             err.status = e.code  # type: ignore[attr-defined]
-            err.detail = detail  # type: ignore[attr-defined]
+            err.detail = full  # type: ignore[attr-defined]
             raise err
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             raise LLMError(f"Cannot reach Groq at {self.base_url} ({e}).")
@@ -62,20 +63,37 @@ class GroqLLM:
         """Send the conversation and return the model's reply text (JSON mode)."""
         payload = {"model": self.model, "messages": messages, "temperature": 0.2,
                    "response_format": {"type": "json_object"}}
+        if self.model.startswith("openai/gpt-oss"):
+            # In JSON mode gpt-oss tends to write a final answer at once, even when its own
+            # reasoning says to call a tool first. In plain text it follows the protocol.
+            payload.pop("response_format")
         with _model_slots:
             try:
                 answer = self._call("/chat/completions", payload)
             except LLMError as e:
+                action = _native_tool_call(e)
+                if action is not None:
+                    return action
                 # JSON mode fails with a 400 when the model cannot produce valid JSON.
                 # Try once more without it: the engine can read JSON out of plain text.
                 if getattr(e, "status", None) != 400 or "json" not in getattr(e, "detail", "").lower():
                     raise
                 payload.pop("response_format")
-                answer = self._call("/chat/completions", payload)
+                try:
+                    answer = self._call("/chat/completions", payload)
+                except LLMError as e2:
+                    action = _native_tool_call(e2)
+                    if action is None:
+                        raise
+                    return action
         try:
-            text = answer["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError):
-            text = None
+            message = answer["choices"][0]["message"]
+            text = message.get("content")
+        except (KeyError, IndexError, TypeError, AttributeError):
+            message, text = {}, None
+        if not isinstance(text, str) or not text.strip():
+            # gpt-oss models sometimes write the JSON reply in their reasoning and leave the answer empty.
+            text = _last_json_object(message.get("reasoning") if isinstance(message, dict) else None)
         if not isinstance(text, str) or not text.strip():
             raise LLMError("The model sent an empty answer.")
         return text
@@ -89,6 +107,57 @@ class GroqLLM:
         installed = self.model in models
         error = None if installed else f"Model '{self.model}' is not available on Groq. Check GROQ_MODEL."
         return {"ok": installed, "model": self.model, "models": models, "error": error}
+
+
+def _native_tool_call(error: LLMError) -> str | None:
+    """Use what the model wrote when Groq refused its answer with a 400.
+
+    gpt-oss models are trained to call functions, and sometimes do so instead of writing the
+    JSON reply (tool_use_failed). Turn that call into the engine's own tool action; the guard
+    still checks the tool name. Other refused text (output_parse_failed) is handed back as it
+    is, so the engine can ask the model again for the right format."""
+    if getattr(error, "status", None) != 400:
+        return None
+    try:
+        generated = json.loads(getattr(error, "detail", "") or "{}").get("error", {}).get("failed_generation")
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(generated, str) or not generated.strip():
+        return None
+    try:
+        call = json.loads(generated)
+    except ValueError:
+        return generated.strip()
+    if not isinstance(call, dict) or not isinstance(call.get("name"), str):
+        return generated.strip()
+    args = call.get("arguments")
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            args = {}
+    return json.dumps({"action": "tool", "thought": "", "tool": call["name"],
+                       "args": args if isinstance(args, dict) else {}})
+
+
+def _last_json_object(text) -> str | None:
+    """The reply hidden in the model's reasoning: its first tool call if it planned one (the next
+    step), otherwise the last JSON object that looks like a reply (has 'action' or 'plan')."""
+    if not isinstance(text, str):
+        return None
+    decoder, found = json.JSONDecoder(), []
+    for i, ch in enumerate(text):
+        if ch != "{":
+            continue
+        try:
+            value, _ = decoder.raw_decode(text, i)
+        except ValueError:
+            continue
+        if isinstance(value, dict) and ("action" in value or "plan" in value):
+            found.append(value)
+    tools = [v for v in found if v.get("action") == "tool"]
+    pick = tools[0] if tools else (found[-1] if found else None)
+    return json.dumps(pick) if pick is not None else None
 
 
 def get_llm() -> GroqLLM:
