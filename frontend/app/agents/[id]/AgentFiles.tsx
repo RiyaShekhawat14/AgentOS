@@ -1,21 +1,21 @@
 "use client";
 import { ChangeEvent, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { API_BASE, api, getToken } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 
-type CsvFile = { name: string; size: number };
+type AgentFile = { name: string; size: number };
 
 const formatSize = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-/** CSV files the agent can read with the CSV reader tool (max 5 MB each). */
+/** Files the agent's tools can read: CSV data, resumes, job descriptions, notes (max 5 MB each). */
 export function AgentFiles({ agentId }: { agentId: number }) {
-  const [files, setFiles] = useState<CsvFile[] | null>(null);
+  const [files, setFiles] = useState<AgentFile[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = () =>
-    api<CsvFile[]>(`/agents/${agentId}/files`)
+    api<AgentFile[]>(`/agents/${agentId}/files`)
       .then(setFiles)
       .catch((e: Error) => setError(e.message));
 
@@ -42,6 +42,25 @@ export function AgentFiles({ agentId }: { agentId: number }) {
     }
   }
 
+  async function download(name: string) {
+    setError("");
+    try {
+      const token = getToken();
+      const res = await fetch(`${API_BASE}/agents/${agentId}/files/${encodeURIComponent(name)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(res.status === 404 ? "File not found" : `Error ${res.status}`);
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Download failed");
+    }
+  }
+
   async function remove(name: string) {
     if (!confirm(`Delete ${name}?`)) return;
     setError("");
@@ -55,9 +74,10 @@ export function AgentFiles({ agentId }: { agentId: number }) {
 
   return (
     <section className="mt-8 max-w-2xl card p-6">
-      <h2 className="font-semibold">CSV files</h2>
+      <h2 className="font-semibold">Files</h2>
       <p className="mb-4 mt-1 text-sm text-gray-500">
-        The CSV reader tool can read these files. Only .csv files up to 5 MB are accepted.
+        CSV files for the CSV reader, and resumes, job descriptions or notes (.pdf, .docx, .txt, .md) for the
+        resume and interview tools. Up to 5 MB each. Resumes made by Resume Export appear here too.
       </p>
 
       {error && <p className="mb-3 text-sm text-clay-600">{error}</p>}
@@ -70,20 +90,23 @@ export function AgentFiles({ agentId }: { agentId: number }) {
               <span className="min-w-0 truncate">
                 {f.name} <span className="text-gray-400">({formatSize(f.size)})</span>
               </span>
-              <Button variant="danger" onClick={() => remove(f.name)}>Delete</Button>
+              <span className="flex shrink-0 gap-2">
+                <Button variant="secondary" onClick={() => download(f.name)}>Download</Button>
+                <Button variant="danger" onClick={() => remove(f.name)}>Delete</Button>
+              </span>
             </li>
           ))}
         </ul>
       )}
 
       <label className="inline-block">
-        <input type="file" accept=".csv,text/csv" className="hidden" onChange={upload} disabled={busy} />
+        <input type="file" accept=".csv,.pdf,.docx,.txt,.md" className="hidden" onChange={upload} disabled={busy} />
         <span
           className={`inline-block cursor-pointer rounded bg-gray-100 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-200 ${
             busy ? "opacity-50" : ""
           }`}
         >
-          {busy ? "Uploading..." : "Upload CSV"}
+          {busy ? "Uploading..." : "Upload file"}
         </span>
       </label>
     </section>
