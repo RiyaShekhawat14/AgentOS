@@ -56,8 +56,14 @@ def read_document(ctx: ToolContext, name) -> str:
     path = ctx.data_dir / Path(str(name).strip()).name
     if path.suffix.lower() not in DOCUMENT_TYPES or not path.is_file():
         raise ToolError(f"File '{name}' not found. Files you can use: {available(ctx) or 'none'}")
-    data = path.read_bytes()
-    suffix = path.suffix.lower()
+    return document_text(path.name, path.read_bytes())
+
+
+def document_text(name: str, data: bytes) -> str:
+    """Text of PDF, DOCX, TXT or MD file contents (also used for uploads on the Resume page)."""
+    suffix = Path(name).suffix.lower()
+    if suffix not in DOCUMENT_TYPES:
+        raise ToolError("Only .pdf, .docx, .txt and .md files can be read.")
     if suffix == ".pdf":
         text = _pdf_text(data)
     elif suffix == ".docx":
