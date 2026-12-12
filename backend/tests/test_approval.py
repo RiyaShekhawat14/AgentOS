@@ -7,10 +7,11 @@ from backend.tests.conftest import make_user
 
 
 # ---- policy ----
-def test_defaults_ask_only_for_code():
+def test_defaults_ask_only_for_risky_tools():
     tools = list(DEFAULT_MODES)
-    assert {t: decide(tools, {}, t).mode for t in tools} == {
-        "web_search": "auto", "calculator": "auto", "csv_reader": "auto", "code": "ask"}
+    asks = {t for t in tools if decide(tools, {}, t).mode == "ask"}
+    assert asks == {"code", "test_runner", "resume_export"}
+    assert all(decide(tools, {}, t).mode == "auto" for t in set(tools) - asks)
 
 
 def test_agent_setting_wins_over_default():

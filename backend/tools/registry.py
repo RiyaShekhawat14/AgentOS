@@ -1,7 +1,13 @@
-from backend.tools import calculator, code, csv_reader, web_search
+from backend.tools import (answer_scorer, calculator, code, code_linter, csv_reader, github_reader, jd_matcher,
+                           question_bank, resume_export, resume_parser, test_runner, web_fetch, web_search)
 from backend.tools.base import Tool, ToolContext, ToolError, agent_data_dir
 
-TOOLS: dict[str, Tool] = {m.TOOL.name: m.TOOL for m in (web_search, calculator, csv_reader, code)}
+TOOLS: dict[str, Tool] = {m.TOOL.name: m.TOOL for m in (
+    web_search, calculator, csv_reader, code,
+    resume_parser, jd_matcher, resume_export,          # resume
+    question_bank, answer_scorer, web_fetch,           # interview prep
+    test_runner, code_linter, github_reader,           # coding
+)}
 
 
 def get_tool(name: str) -> Tool:
