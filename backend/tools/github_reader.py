@@ -9,6 +9,7 @@ import urllib.request
 from backend.tools.base import Tool, ToolContext, ToolError
 
 API = "https://api.github.com"
+RAW = "https://raw.githubusercontent.com"
 TIMEOUT = 10
 MAX_TEXT = 8_000
 MAX_ENTRIES = 100
@@ -30,11 +31,31 @@ def api_get(path: str, raw: bool = False):
         if e.code == 404:
             raise ToolError("Repository or path not found (it must be public).")
         if e.code in (403, 429):
-            raise ToolError("GitHub's limit for requests without a token was reached; try again later.")
+            raise RateLimited("GitHub's limit for requests without a token was reached; try again later.")
         raise ToolError(f"GitHub answered with error {e.code}.")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise ToolError(f"GitHub is not reachable right now: {e}")
     return body if raw else json.loads(body)
+
+
+class RateLimited(ToolError):
+    """GitHub's API limit (60 requests an hour per server address without a token)."""
+
+
+def raw_get(owner: str, name: str, path: str) -> str:
+    """A file from raw.githubusercontent.com, which does not count against the API limit.
+    Tests replace this function."""
+    url = f"{RAW}/{owner}/{name}/HEAD/{urllib.parse.quote(path)}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "AgentOS"}),
+                                    timeout=TIMEOUT) as response:
+            return response.read(2_000_000).decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise ToolError("Repository or file not found (it must be public).")
+        raise ToolError(f"GitHub answered with error {e.code}.")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise ToolError(f"GitHub is not reachable right now: {e}")
 
 
 def _repo(raw) -> tuple[str, str]:
@@ -54,6 +75,18 @@ def run(args: dict, ctx: ToolContext):
     path = str(args.get("path") or "").strip().strip("/")
     if ".." in path.split("/"):
         raise ToolError("Invalid path.")
+    try:
+        return _from_api(owner, name, base, path)
+    except RateLimited:
+        # Shared servers (like a free host) often use up the API limit. Files can still be read raw.
+        note = "GitHub's API limit was reached, so only the README or the file itself could be read."
+        if path:
+            return {"repo": f"{owner}/{name}", "path": path, **_cut(raw_get(owner, name, path)), "note": note}
+        return {"repo": f"{owner}/{name}", "url": f"https://github.com/{owner}/{name}",
+                "readme": _cut(raw_get(owner, name, "README.md")), "note": note}
+
+
+def _from_api(owner: str, name: str, base: str, path: str) -> dict:
     if path:
         item = api_get(f"{base}/contents/{urllib.parse.quote(path)}")
         if isinstance(item, list):
