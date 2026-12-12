@@ -3,8 +3,8 @@
 /* AgentOS palette, taken from a day outside: night ink, sunset brand (rose to orange),
    emerald for actions that finished well, sky for running, coral for errors. */
 @theme {
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", ui-sans-serif, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --color-ink: #0e0b22;
@@ -94,7 +94,7 @@
 /* Borders without a colour class use the soft grey, not the text colour. */
 @layer base {
   *, ::before, ::after { border-color: var(--color-gray-200); }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
   ::selection { background: var(--color-brand-200); color: var(--color-gray-900); }
 }
 
