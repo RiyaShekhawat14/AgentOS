@@ -2,18 +2,22 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Agent, toolLabel } from "@/lib/agents";
+import { Agent, AgentTemplate, TemplateList, toolLabel } from "@/lib/agents";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonClass } from "@/components/ui/Button";
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [error, setError] = useState("");
+  const [templates, setTemplates] = useState<AgentTemplate[]>([]);
 
   useEffect(() => {
     api<Agent[]>("/agents")
       .then(setAgents)
       .catch((e: Error) => setError(e.message));
+    api<TemplateList>("/agent-templates")
+      .then((list) => setTemplates(list.templates))
+      .catch(() => {}); // the page still works without templates
   }, []);
 
   async function remove(agent: Agent) {
@@ -34,10 +38,26 @@ export default function AgentsPage() {
       </div>
 
       {error && <p className="mb-4 text-clay-600">{error}</p>}
+
+      {templates.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-1 text-lg font-semibold">Start from a template</h2>
+          <p className="mb-3 text-sm text-gray-500">A ready-made agent with the right tools. You can change it before saving.</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {templates.map((t) => (
+              <Link key={t.id} href={`/agents/new?template=${t.id}`} className="card card-hover flex flex-col p-4">
+                <span className="font-display font-semibold">{t.name}</span>
+                <span className="mt-1 flex-1 text-xs text-gray-500">{t.summary}</span>
+                <span className="mt-3 text-xs text-gray-400">{Object.keys(t.tools).map(toolLabel).join(" · ")}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {!agents && !error && <p className="text-gray-500">Loading...</p>}
       {agents && agents.length === 0 && (
         <div className="card p-8 text-center text-gray-500">
-          You have no agents yet. Create your first one to get started.
+          You have no agents yet. Pick a template above, or create your own.
         </div>
       )}
 
@@ -58,7 +78,8 @@ export default function AgentsPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Link href={`/runs/new?agent=${a.id}`} className={buttonClass()}>Run</Link>
+                <Link href={`/chat?agent=${a.id}`} className={buttonClass()}>Chat</Link>
+                <Link href={`/runs/new?agent=${a.id}`} className={buttonClass("secondary")}>Run</Link>
                 <Link href={`/agents/${a.id}`} className={buttonClass("secondary")}>Edit</Link>
                 <Button variant="danger" onClick={() => remove(a)}>Delete</Button>
               </div>
