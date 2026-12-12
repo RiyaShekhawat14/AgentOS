@@ -30,6 +30,7 @@ class State(TypedDict, total=False):
     remember: str
     plan: list
     nudged: bool  # True once the model was told to use a tool it skipped (only done once)
+    used: list  # tools that have run in this run
 
 
 def _default_retrieve(agent_id, query, k=4):
@@ -208,12 +209,14 @@ class RunEngine:
             messages = messages + [{"role": "user", "content": prompts.FORCE_FINAL}]
         action, raw = self._ask(messages, allow_tools=not out_of_calls)
         update = {"messages": state["messages"] + [{"role": "assistant", "content": raw}], "action": action}
-        if action["action"] == "final" and state["tool_calls"] == 0 and not state.get("nudged"):
+        if action["action"] == "final" and not state.get("nudged"):
             # Some models plan to use a tool and then answer from memory (and get sums wrong).
-            # If the task or plan names a tool this agent may use, send the model back once.
+            # If the task or plan names a tool this agent may use and it has not run yet,
+            # send the model back once.
             usable = [t for t in self.agent.tools or []
                       if decide(self.agent.tools, self.agent.permissions, t).mode != "blocked"]
-            wanted = prompts.tools_named(f"{self.run.task} {' '.join(state.get('plan') or [])}", usable)
+            named = prompts.tools_named(f"{self.run.task} {' '.join(state.get('plan') or [])}", usable)
+            wanted = [t for t in named if t not in (state.get("used") or [])]
             if wanted:
                 reminder = prompts.USE_TOOL_REMINDER.format(tools=", ".join(wanted))
                 return {"route": "decide", "nudged": True,
@@ -281,6 +284,7 @@ class RunEngine:
         if not result.get("ok"):
             text += "\nThat did not work. Fix the input, try another way, or explain the problem in your final answer."
         return {"route": "decide", "tool_calls": state["tool_calls"] + 1,
+                "used": (state.get("used") or []) + [tool],
                 "messages": state["messages"] + [{"role": "user", "content": text}]}
 
     def _finish_node(self, state: State):

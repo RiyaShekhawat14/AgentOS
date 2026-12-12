@@ -15,7 +15,7 @@ FORCE_FINAL = (
     'you already know. Reply with JSON only: {"action": "final", "answer": "..."}'
 )
 USE_TOOL_REMINDER = (
-    "You have not used any tool yet, but the task or your plan calls for: {tools}. "
+    "You have not used any tool for this yet: the task or your plan calls for {tools}. "
     "Do not answer from memory. Reply with ONE JSON object that calls the tool now, "
     '{{"action": "tool", "thought": "...", "tool": "<name>", "args": {{...}}}}. '
     "Give a final answer only after you have read the tool result."
@@ -77,6 +77,8 @@ def parse_json(text: str):
                 value = json.loads(candidate)
             except ValueError:
                 continue
+            if isinstance(value, list):  # several steps at once: do the first one now
+                value = next((v for v in value if isinstance(v, dict)), None)
             if isinstance(value, dict):
                 return value
     return None
