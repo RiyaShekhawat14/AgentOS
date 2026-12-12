@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
+import { toolLabel } from "@/lib/agents";
 import { isActive } from "@/lib/runs";
 import { useAgents } from "@/lib/useAgents";
 import { AgentSelect } from "@/components/AgentSelect";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Field";
 
 type ChatItem = { id: number; agent_id: number; agent_name: string | null; title: string };
+type TurnStep = { id: number; tool: string; status: string; ms: number };
 type Turn = {
   id: number;
   message: string;
@@ -18,20 +20,48 @@ type Turn = {
   reply: string | null;
   error: string | null;
   tools: string[];
+  steps?: TurnStep[];
 };
 type ChatDetail = ChatItem & { turns: Turn[] };
 
 const POLL_MS = 2000;
+const FILE_TYPES = ".csv,.pdf,.docx,.txt,.md"; // the same list the agent files API accepts
+
+const STEP_ICON: Record<string, string> = {
+  running: "⏳", waiting_approval: "✋", done: "✅", failed: "⚠️", blocked: "⛔", rejected: "✖️",
+};
+const STEP_TEXT: Record<string, string> = {
+  running: "working...", waiting_approval: "needs your approval", done: "done",
+  failed: "failed", blocked: "not allowed", rejected: "rejected",
+};
+
+// What the agent did in this turn, live while it runs. Steps that wait for approval get buttons here.
+function Steps({ turn, onDecide }: { turn: Turn; onDecide: (step: TurnStep, approve: boolean) => void }) {
+  if (!turn.steps?.length) return null;
+  return (
+    <ul className="mb-2 space-y-1 text-xs text-gray-600">
+      {turn.steps.map((s) => (
+        <li key={s.id} className="flex flex-wrap items-center gap-2">
+          <span aria-hidden>{STEP_ICON[s.status] ?? "•"}</span>
+          <span className="font-medium">{toolLabel(s.tool)}</span>
+          <span className="text-gray-400">
+            {STEP_TEXT[s.status] ?? s.status}
+            {s.status === "done" && s.ms > 0 && ` · ${(s.ms / 1000).toFixed(1)}s`}
+          </span>
+          {s.status === "waiting_approval" && (
+            <span className="flex gap-1">
+              <Button className="!px-2 !py-0.5 text-xs" onClick={() => onDecide(s, true)}>Approve</Button>
+              <Button variant="danger" className="!px-2 !py-0.5 text-xs" onClick={() => onDecide(s, false)}>Reject</Button>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function AgentReply({ turn }: { turn: Turn }) {
-  if (turn.status === "waiting_approval") {
-    return (
-      <p className="text-sm">
-        Waiting for your approval.{" "}
-        <Link href={`/runs/${turn.run_id}`} className="font-medium text-brand-600 underline">Open run #{turn.run_id}</Link>
-      </p>
-    );
-  }
+  if (turn.status === "waiting_approval") return <p className="text-sm text-gray-600">Waiting for your approval above.</p>;
   if (turn.status === "running") return <p className="animate-pulse text-sm text-gray-500">Thinking...</p>;
   if (turn.status === "failed") return <p className="text-sm text-clay-700">{turn.error ?? "The run failed."}</p>;
   return <p className="whitespace-pre-line text-sm">{turn.reply ?? "(no reply)"}</p>;
@@ -44,15 +74,20 @@ export default function ChatPage() {
   const [pickedAgent, setPickedAgent] = useState<number | null>(null);
   const agentId = pickedAgent ?? agents?.[0]?.id ?? null;
   const [message, setMessage] = useState("");
+  const [attached, setAttached] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const startedFromLink = useRef(false);
 
   const loadList = () => api<ChatItem[]>("/chats").then(setChats).catch((e) => setError(errorMessage(e)));
   useEffect(() => { loadList(); }, []);
 
   async function open(id: number) {
     setError("");
+    setAttached([]);
     try {
       setChat(await api<ChatDetail>(`/chats/${id}`));
     } catch (e) {
@@ -60,41 +95,95 @@ export default function ChatPage() {
     }
   }
 
-  // While the agent is answering, check again every 2 seconds.
-  const answering = chat?.turns.some((t) => t.status !== null && isActive(t.status)) ?? false;
-  useEffect(() => {
-    if (!chat || !answering) return;
-    const timer = setTimeout(() => { api<ChatDetail>(`/chats/${chat.id}`).then(setChat).catch(() => {}); }, POLL_MS);
-    return () => clearTimeout(timer);
-  }, [chat, answering]);
-
-  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [chat?.turns.length, answering]);
-
-  async function newChat() {
-    if (agentId === null) return;
-    setError("");
+  async function newChat(forAgent: number | null = agentId) {
+    if (forAgent === null) return;
     try {
-      const c = await api<ChatItem>("/chats", { method: "POST", body: JSON.stringify({ agent_id: agentId }) });
+      const c = await api<ChatItem>("/chats", { method: "POST", body: JSON.stringify({ agent_id: forAgent }) });
+      setError("");
+      setAttached([]);
       await loadList();
+      setPickedAgent(forAgent);
       setChat({ ...c, turns: [] });
     } catch (e) {
       setError(errorMessage(e));
     }
   }
 
+  // /chat?agent=5 (the Chat button on the Agents page) opens a new chat with that agent.
+  useEffect(() => {
+    if (startedFromLink.current || !agents) return;
+    const wanted = Number(new URLSearchParams(window.location.search).get("agent"));
+    if (!wanted || !agents.some((a) => a.id === wanted)) return;
+    const timer = setTimeout(() => {
+      startedFromLink.current = true;
+      window.history.replaceState(null, "", "/chat");
+      newChat(wanted);
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agents]);
+
+  // While the agent is answering, check again every 2 seconds.
+  const answering = chat?.turns.some((t) => t.status !== null && isActive(t.status)) ?? false;
+  const refresh = () => {
+    if (chat) api<ChatDetail>(`/chats/${chat.id}`).then(setChat).catch(() => {});
+  };
+  useEffect(() => {
+    if (!chat || !answering) return;
+    const timer = setTimeout(refresh, POLL_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat, answering]);
+
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [chat?.turns.length, answering]);
+
+  // Files go to the agent's files, where its tools (resume reader, CSV reader...) can read them.
+  async function attach(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !chat) return;
+    setUploading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const saved = await api<{ name: string }>(`/agents/${chat.agent_id}/files`, { method: "POST", body: form });
+      setAttached((list) => [...new Set([...list, saved.name])]);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function send() {
     if (!chat || !message.trim()) return;
+    const files = attached.length ? `\n\n(Attached files: ${attached.join(", ")}. Use these file names with your tools.)` : "";
     setBusy(true);
     setError("");
     try {
-      const turn = await api<Turn>(`/chats/${chat.id}/messages`, { method: "POST", body: JSON.stringify({ message }) });
+      const turn = await api<Turn>(`/chats/${chat.id}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ message: message.trim() + files }),
+      });
       setChat({ ...chat, turns: [...chat.turns, turn] });
       setMessage("");
+      setAttached([]);
       if (chat.turns.length === 0) loadList();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function decide(turn: Turn, step: TurnStep, approve: boolean) {
+    setError("");
+    try {
+      await api(`/runs/${turn.run_id}/steps/${step.id}/${approve ? "approve" : "reject"}`, { method: "POST" });
+      refresh();
+    } catch (e) {
+      setError(errorMessage(e));
     }
   }
 
@@ -113,8 +202,8 @@ export default function ChatPage() {
     <div className="max-w-5xl">
       <h1 className="mb-1 text-3xl font-bold tracking-tight">Chat</h1>
       <p className="mb-6 text-sm text-gray-500">
-        Talk to an agent. Every message is a normal run, so the agent can use its tools and risky steps still
-        wait for your approval.
+        Talk to an agent. It uses only its own tools, and risky steps wait for your approval right here.
+        No agent yet? <Link href="/agents" className="text-brand-600 underline">Start from a template</Link>.
       </p>
       {agentsError && <p className="mb-4 text-clay-700">{agentsError}</p>}
       {error && <p className="mb-4 text-clay-700" role="alert">{error}</p>}
@@ -124,7 +213,7 @@ export default function ChatPage() {
           {agents && (
             <>
               <AgentSelect agents={agents} value={agentId} onChange={setPickedAgent} />
-              {agents.length > 0 && <Button className="mb-4 w-full" onClick={newChat}>New chat</Button>}
+              {agents.length > 0 && <Button className="mb-4 w-full" onClick={() => newChat()}>New chat</Button>}
             </>
           )}
           <ul className="space-y-1">
@@ -151,18 +240,20 @@ export default function ChatPage() {
                 <Badge>{chat.agent_name}</Badge>
               </div>
               <div className="flex-1 space-y-4 overflow-y-auto pr-1">
-                {chat.turns.length === 0 && <p className="text-sm text-gray-500">Say hello, or give the agent a task.</p>}
+                {chat.turns.length === 0 && (
+                  <p className="text-sm text-gray-500">Say hello, or give the agent a task. Use 📎 to attach a resume, job description or CSV file.</p>
+                )}
                 {chat.turns.map((t) => (
                   <div key={t.id} className="space-y-2">
                     <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-brand-50 px-4 py-2 text-sm text-gray-900">
                       <p className="whitespace-pre-line">{t.message}</p>
                     </div>
                     <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-gray-50 px-4 py-2 text-gray-900">
+                      <Steps turn={t} onDecide={(s, ok) => decide(t, s, ok)} />
                       <AgentReply turn={t} />
                       {t.tools.length > 0 && (
                         <p className="mt-1 text-xs text-gray-500">
-                          Used: {[...new Set(t.tools)].join(", ")} ·{" "}
-                          <Link href={`/runs/${t.run_id}`} className="underline">see steps</Link>
+                          <Link href={`/runs/${t.run_id}`} className="underline">See full run</Link>
                         </p>
                       )}
                     </div>
@@ -170,7 +261,23 @@ export default function ChatPage() {
                 ))}
                 <div ref={bottom} />
               </div>
+              {attached.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {attached.map((name) => (
+                    <span key={name} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-xs">
+                      📎 {name}
+                      <button aria-label={`Remove ${name}`} className="text-gray-400 hover:text-clay-600"
+                              onClick={() => setAttached((list) => list.filter((n) => n !== name))}>✕</button>
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="mt-3 flex items-end gap-2 border-t border-gray-100 pt-3">
+                <input ref={fileInput} type="file" accept={FILE_TYPES} className="hidden" onChange={attach} />
+                <Button variant="secondary" aria-label="Attach a file" title="Attach a file (max 5 MB)"
+                        disabled={uploading || answering} onClick={() => fileInput.current?.click()}>
+                  {uploading ? "..." : "📎"}
+                </Button>
                 <Textarea
                   rows={2}
                   value={message}
@@ -181,7 +288,7 @@ export default function ChatPage() {
                     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
                   }}
                 />
-                <Button disabled={busy || answering || !message.trim()} onClick={send}>Send</Button>
+                <Button disabled={busy || answering || uploading || !message.trim()} onClick={send}>Send</Button>
               </div>
             </>
           )}
