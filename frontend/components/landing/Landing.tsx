@@ -267,7 +267,7 @@ export default function Landing() {
   const part = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const [solidNav, setSolidNav] = useState(false);
-  // Signed-in visitors get a straight path to their dashboard (false while rendering on the server).
+  // Signed-in visitors get a straight path into the app (false while rendering on the server).
   const signedIn = useSyncExternalStore(subscribeAuth, () => Boolean(getToken()), () => false);
 
   function logOut() {
@@ -327,8 +327,8 @@ export default function Landing() {
     };
   }, []);
 
-  const primaryHref = signedIn ? "/dashboard" : "/login";
-  const primaryText = signedIn ? "Open dashboard" : "Get started";
+  const primaryHref = signedIn ? "/chat" : "/login";
+  const primaryText = signedIn ? "Open AgentOS" : "Get started";
 
   return (
     <div className="relative min-h-screen text-white">
@@ -412,7 +412,7 @@ export default function Landing() {
           </p>
           <div className="animate-rise mt-9 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
             <Link href={primaryHref} className="bg-sunset group inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 font-semibold shadow-xl shadow-brand-600/30 transition-all hover:-translate-y-0.5 hover:brightness-110">
-              {signedIn ? "Open dashboard" : "Start for free"}
+              {signedIn ? "Open AgentOS" : "Start for free"}
               <span className="transition-transform group-hover:translate-x-1">&rarr;</span>
             </Link>
             <a href="#day" className="inline-flex items-center rounded-2xl border border-white/25 bg-white/10 px-6 py-3.5 font-semibold backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-white/20">
@@ -541,7 +541,7 @@ export default function Landing() {
             Set up your first agent in a few minutes and see what it gets done by morning.
           </p>
           <Link href={primaryHref} className="bg-sunset mt-9 inline-flex items-center gap-2 rounded-2xl px-8 py-4 text-lg font-semibold shadow-xl shadow-brand-600/40 transition-all hover:-translate-y-0.5 hover:brightness-110">
-            {signedIn ? "Open dashboard" : "Create your first agent"} <span>&rarr;</span>
+            {signedIn ? "Open AgentOS" : "Create your first agent"} <span>&rarr;</span>
           </Link>
         </Reveal>
       </section>
