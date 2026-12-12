@@ -41,7 +41,8 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | **Audit log and alerts** | A timeline of what happened in every run, with alerts for failures and approvals. |
 | **Resume tailor** | Match a resume with a job description, then rewrite it for that job and download a .docx. Skills or claims that are not in the original resume are removed. |
 | **Interview coach** | Practice questions by topic or written for a job description, one at a time, with a score out of 10, missed points, a sample answer and a session summary. |
-| **Chat** | Talk to an agent in a conversation. Each message is a normal run (tools, approvals, limits), sent with the last few turns as context. |
+| **Chat** | Talk to an agent in a conversation. Each message is a normal run (tools, approvals, limits), sent with the last few turns as context. Shows each tool step live, lets you approve a step right in the chat, and attach a file (📎) for the agent's tools. |
+| **Agent templates** | Ready-made agents (Placement Coach, Marketing Agent, Code Helper, Research Assistant) that fill the New agent form with instructions and the right tools. Tools turned off on the server are greyed out. |
 | **Marketing emails** | Mailing lists (only people who agreed), and an agent on a schedule writes the email every day. It waits in the Outbox until you approve, edit or reject it. Every email has an unsubscribe link. |
 | **Login and safety limits** | JWT login, bcrypt passwords, logout that revokes the token, login attempt limits, run caps. |
 
@@ -233,6 +234,7 @@ All endpoints except register, login and `/health` need a login token. Each user
 | `POST /career/resume/analyze`, `POST /career/resume/tailor` | Resume match score, and a resume rewritten for a job (form data: `file` or `resume_text`, and `jd_text`) |
 | `GET /career/interview/topics`, `POST /career/interview/questions`, `POST /career/interview/answer` | Interview coach: questions by topic or from a job description, and a scored answer with a sample answer |
 | `GET/POST /chats`, `GET/DELETE /chats/{id}`, `POST /chats/{id}/messages` | Chat with an agent (each message starts a run) |
+| `GET /agent-templates` | Ready-made agents and the tools turned off on this server |
 | `GET /marketing/status`, `GET /marketing/lists`, `GET/POST /marketing/contacts`, `POST /marketing/contacts/import`, `DELETE /marketing/contacts/{id}` | Email set-up and mailing lists |
 | `GET /marketing/outbox`, `PATCH /marketing/outbox/{id}`, `POST /marketing/outbox/{id}/approve`, `POST /marketing/outbox/{id}/reject` | Emails written by agents: edit, approve (send) or reject |
 | `GET/POST /unsubscribe/{token}` | Public unsubscribe link in every email (no login) |

@@ -2,7 +2,7 @@
 export const TOOLS = [
   { id: "web_search", label: "Web Search", hint: "Search the web for information" },
   { id: "calculator", label: "Calculator", hint: "Maths and KPI calculations" },
-  { id: "csv_reader", label: "File / CSV Reader", hint: "Read uploaded CSV files" },
+  { id: "csv_reader", label: "CSV Reader", hint: "Read and sum up uploaded CSV files" },
   { id: "code", label: "Code Execution", hint: "Run Python code in a sandbox" },
   { id: "resume_parser", label: "Resume Reader", hint: "Split an uploaded resume into sections and skills" },
   { id: "jd_matcher", label: "Job Match", hint: "Compare a resume with a job description" },
@@ -44,3 +44,15 @@ export type AgentInput = Omit<Agent, "id">;
 
 export const toolLabel = (id: string) =>
   TOOLS.find((t) => t.id === id)?.label ?? id;
+
+// Ready-made agents from GET /agent-templates. They only fill the New agent form.
+export type AgentTemplate = {
+  id: string;
+  name: string;
+  summary: string;
+  instructions: string;
+  tools: Record<string, PermissionMode>;
+  starter: string;
+};
+
+export type TemplateList = { templates: AgentTemplate[]; disabled_tools: string[] };

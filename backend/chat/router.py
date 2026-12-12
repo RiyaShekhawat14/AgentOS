@@ -53,6 +53,9 @@ def _turn_json(db: Session, turn: ChatTurn) -> dict:
     return {"id": turn.id, "message": turn.message, "run_id": turn.run_id,
             "status": detail.get("status"), "reply": detail.get("result"), "error": detail.get("error"),
             "tools": [s.tool for s in steps if s.type == "tool" and s.tool],
+            # what the agent is doing, for the live view in the chat
+            "steps": [{"id": s.id, "tool": s.tool, "status": s.status, "ms": s.ms}
+                      for s in steps if s.type == "tool" and s.tool],
             "created": turn.created.isoformat() if turn.created else None}
 
 
