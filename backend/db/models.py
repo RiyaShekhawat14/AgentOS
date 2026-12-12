@@ -74,3 +74,21 @@ class Schedule(Base):
     task: Mapped[str] = mapped_column(Text)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_run: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+class Chat(Base):
+    """A conversation with one agent. Each message becomes a normal run (tools, approvals, limits)."""
+    __tablename__ = "chats"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    agent_id: Mapped[int] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(120), default="New chat")
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class ChatTurn(Base):
+    """One message in a chat and the run that answers it."""
+    __tablename__ = "chat_turns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"))
+    run_id: Mapped[int] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"))
+    message: Mapped[str] = mapped_column(Text)
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
