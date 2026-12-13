@@ -13,17 +13,21 @@ type Match = {
   tips: string[];
 };
 type Analysis = { match: Match; resume: { name: string | null; missing_sections: string[] } };
+type Change = { section?: string; before: string; after: string; reason?: string };
 type Tailored = {
   name: string;
-  contact: string;
+  contact_lines: string[];
   sections: { heading: string; lines: string[] }[];
+  changes: Change[];
+  added_summary: string | null;
+  rejected: Change[];
   before: number;
   after: number;
   missing_skills: string[];
-  removed_skills: string[];
-  removed_lines: string[];
   file_name: string;
   docx_base64: string;
+  pdf_name: string;
+  pdf_base64: string;
 };
 
 function Chips({ items, tone }: { items: string[]; tone: "green" | "red" }) {
@@ -79,15 +83,16 @@ export default function ResumePage() {
     }
   }
 
-  function download() {
+  function download(kind: "pdf" | "docx") {
     if (!tailored) return;
-    const bytes = Uint8Array.from(atob(tailored.docx_base64), (c) => c.charCodeAt(0));
+    const pdf = kind === "pdf";
+    const bytes = Uint8Array.from(atob(pdf ? tailored.pdf_base64 : tailored.docx_base64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], {
-      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      type: pdf ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = tailored.file_name;
+    link.download = pdf ? tailored.pdf_name : tailored.file_name;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -96,8 +101,9 @@ export default function ResumePage() {
     <div className="max-w-4xl">
       <h1 className="mb-1 text-3xl font-bold tracking-tight">Resume tailor</h1>
       <p className="mb-6 text-sm text-gray-500">
-        Check how well your resume matches a job, then get a version rewritten for that job. Only facts from
-        your resume are used: skills you do not have are listed as missing, never added.
+        Check how well your resume matches a job, then improve your own resume for it: same sections and order,
+        with a few lines made stronger for the job, and an ATS-friendly PDF. Only facts from your resume are used:
+        skills you do not have are listed as missing, never added.
       </p>
 
       <div className="mb-6 grid gap-6 md:grid-cols-2">
@@ -131,7 +137,7 @@ export default function ResumePage() {
           {busy === "analyze" ? "Checking..." : "Check match"}
         </Button>
         <Button disabled={!ready || busy !== ""} onClick={() => run("tailor")}>
-          {busy === "tailor" ? "Rewriting... (about 10 seconds)" : "Tailor my resume"}
+          {busy === "tailor" ? "Improving... (about 10 seconds)" : "Tailor my resume"}
         </Button>
       </div>
       {error && <p className="mb-4 text-clay-700" role="alert">{error}</p>}
@@ -173,13 +179,34 @@ export default function ResumePage() {
             <Score label="Before" value={tailored.before} />
             <Score label="After" value={tailored.after} />
           </div>
-          {(tailored.removed_skills.length > 0 || tailored.removed_lines.length > 0) && (
+          <div className="mb-4 card p-5">
+            <h2 className="mb-3 text-lg font-semibold">What changed in your resume</h2>
+            {tailored.changes.length === 0 && !tailored.added_summary && (
+              <p className="text-sm text-gray-500">No line needed a change for this job.</p>
+            )}
+            {tailored.added_summary && (
+              <div className="mb-3 text-sm">
+                <p className="text-xs font-medium uppercase text-gray-500">Summary (added at the top)</p>
+                <p className="mt-1 rounded-lg bg-leaf-50 px-3 py-2 text-leaf-800">{tailored.added_summary}</p>
+              </div>
+            )}
+            <ul className="space-y-3 text-sm">
+              {tailored.changes.map((c, i) => (
+                <li key={i}>
+                  <p className="text-xs font-medium uppercase text-gray-500">{c.section}</p>
+                  <p className="mt-1 rounded-lg bg-clay-50 px-3 py-1.5 text-gray-500 line-through">{c.before}</p>
+                  <p className="mt-1 rounded-lg bg-leaf-50 px-3 py-1.5 text-leaf-800">{c.after}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {tailored.rejected.length > 0 && (
             <div className="mb-4 rounded-xl border border-blush-200 bg-blush-50 p-4 text-sm text-blush-800">
-              <p className="font-medium">Removed because they were not in your resume:</p>
-              <ul className="mt-1 list-disc pl-5">
-                {tailored.removed_skills.map((s) => <li key={s}>Skill: {s}</li>)}
-                {tailored.removed_lines.map((l) => <li key={l}>{l}</li>)}
+              <p className="font-medium">Suggestions not used, because they are not backed by your resume:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {tailored.rejected.map((r, i) => <li key={i}>&ldquo;{r.after}&rdquo; ({r.reason})</li>)}
               </ul>
+              <p className="mt-2 text-xs">If one of them is true, add that fact to your resume yourself and tailor again.</p>
             </div>
           )}
           {tailored.missing_skills.length > 0 && (
@@ -192,9 +219,12 @@ export default function ResumePage() {
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold">{tailored.name}</h2>
-                <p className="text-sm text-gray-500">{tailored.contact}</p>
+                {tailored.contact_lines.map((c) => <p key={c} className="text-sm text-gray-500">{c}</p>)}
               </div>
-              <Button onClick={download}>Download .docx</Button>
+              <div className="flex gap-2">
+                <Button onClick={() => download("pdf")}>Download PDF</Button>
+                <Button variant="secondary" onClick={() => download("docx")}>.docx</Button>
+              </div>
             </div>
             {tailored.sections.map((s) => (
               <div key={s.heading} className="mb-4">
@@ -205,8 +235,9 @@ export default function ResumePage() {
               </div>
             ))}
             <p className="mt-2 text-xs text-gray-500">
-              Read it before you send it: the rewrite is done by an AI model and checked by AgentOS, but you know
-              your own work best.
+              Read it before you send it: the edits are suggested by an AI model and checked by AgentOS, but you
+              know your own work best. The PDF is one column with plain text and standard headings, so applicant
+              tracking systems (ATS) can read it.
             </p>
           </div>
         </section>

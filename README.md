@@ -40,7 +40,7 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | **Scheduler** | Recurring runs from a cron schedule, which survive a restart. |
 | **Dashboard** | Cards and charts for runs, success rate and tool use. |
 | **Audit log and alerts** | A timeline of what happened in every run, with alerts for failures and approvals. |
-| **Resume tailor** | Match a resume with a job description, then rewrite it for that job and download a .docx. Skills or claims that are not in the original resume are removed. |
+| **Resume tailor** | Match a resume with a job description, then improve **your own resume** for that job: the same sections, order and lines, with a summary and a few lines made stronger for the job. Shows every change (before and after) and downloads an ATS-friendly PDF (one column, plain text, standard headings) or a .docx. An edit that adds a skill, number or claim your resume does not have is refused and the original line stays. |
 | **Interview coach** | Practice questions by topic or written for a job description, one at a time, with a score out of 10, missed points, a sample answer and a session summary. |
 | **Chat** | Talk to an agent in a conversation. Each message is a normal run (tools, approvals, limits), sent with the last few turns as context. Shows each tool step live, lets you approve a step right in the chat, and attach a file (📎) for the agent's tools. |
 | **Multi-agent teams** | An agent with the `ask_agent` tool (for example the Team Lead template) can give part of a task to your other agents. Each helper works in its own run with its own tools and approvals, and its steps show in the chat. A helper cannot ask a third agent, and stopping the lead stops its helper. |

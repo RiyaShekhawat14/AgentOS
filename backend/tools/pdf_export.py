@@ -57,14 +57,18 @@ def build_pdf(title: str, content: str) -> bytes:
         if text:
             page.append(b"BT /%s %d Tf %d %d Td (%s) Tj ET" % (font.encode(), size, MARGIN, y, _pdf_text(text)))
     pages.append(page)
+    return write_pdf(pages)
 
+
+def write_pdf(pages: list[list[bytes]], footer: bool = True) -> bytes:
+    """A PDF file from pages of drawing commands (fonts: F1 Helvetica, F2 Helvetica-Bold)."""
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>", None,
                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
     kids = []
     for n, lines in enumerate(pages, 1):
-        footer = b"BT /F1 9 Tf %d %d Td (Page %d of %d) Tj ET" % (PAGE_W - MARGIN - 60, MARGIN // 2, n, len(pages))
-        stream = b"\n".join(lines + [footer])
+        foot = [b"BT /F1 9 Tf %d %d Td (Page %d of %d) Tj ET" % (PAGE_W - MARGIN - 60, MARGIN // 2, n, len(pages))]
+        stream = b"\n".join(lines + (foot if footer else []))
         objects.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream))
         objects.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Contents %d 0 R "
                        b"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>" % (PAGE_W, PAGE_H, len(objects)))
