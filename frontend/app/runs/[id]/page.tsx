@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/runs/StatusBadge";
 import { ApprovalCard } from "./ApprovalCard";
 import { StepDetail } from "./StepDetail";
 import { StepGraph } from "./StepGraph";
+import { Markdown } from "@/components/Markdown";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -130,7 +131,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
       {run.status === "done" && (
         <div className="mb-6 rounded-xl border border-leaf-300 bg-leaf-50 p-4">
           <div className="mb-1 text-xs font-medium uppercase text-leaf-800">Result</div>
-          <p className="whitespace-pre-wrap break-words">{run.result}</p>
+          <Markdown text={run.result ?? ""} />
         </div>
       )}
       {run.status === "failed" && (

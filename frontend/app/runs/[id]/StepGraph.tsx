@@ -1,5 +1,6 @@
 import { toolLabel } from "@/lib/agents";
 import { Run, RunStep, STEP_STATUS_LABEL, isActive, stepSummary } from "@/lib/runs";
+import { plainText } from "@/components/Markdown";
 
 const BORDER: Record<string, string> = {
   running: "border-butter-400",
@@ -35,7 +36,7 @@ function Node({
         <span className="font-medium">{heading}</span>
         {tag && <span className="text-xs text-gray-500">{tag}</span>}
       </div>
-      {text && <div className="mt-1 line-clamp-2 break-words text-sm text-gray-600">{text}</div>}
+      {text && <div className="mt-1 line-clamp-2 break-words text-sm text-gray-600">{plainText(text)}</div>}
     </button>
   );
 }
