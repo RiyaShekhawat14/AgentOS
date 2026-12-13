@@ -1,11 +1,14 @@
+import shutil
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.agents.schemas import AgentIn, AgentOut
 from backend.auth.deps import get_current_user
-from backend.db.models import Agent, Chat, ChatTurn, Document, Embedding, Memory, Run, Step, User
+from backend.db.models import Agent, AgentFile, Chat, ChatTurn, Document, Embedding, Memory, Run, Step, User
 from backend.db.session import get_db
+from backend.tools.base import agent_data_dir
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -62,6 +65,7 @@ def delete_agent(agent_id: int, db: Session = Depends(get_db),
     db.execute(delete(Embedding).where(Embedding.doc_id.in_(doc_ids)))
     db.execute(delete(Document).where(Document.agent_id == agent.id))
     db.execute(delete(Memory).where(Memory.agent_id == agent.id))
+    db.execute(delete(AgentFile).where(AgentFile.agent_id == agent.id))
     chat_ids = select(Chat.id).where(Chat.agent_id == agent.id)
     db.execute(delete(ChatTurn).where(ChatTurn.chat_id.in_(chat_ids)))
     db.execute(delete(Chat).where(Chat.agent_id == agent.id))
@@ -69,4 +73,5 @@ def delete_agent(agent_id: int, db: Session = Depends(get_db),
     db.execute(delete(Run).where(Run.agent_id == agent.id))
     db.delete(agent)
     db.commit()
+    shutil.rmtree(agent_data_dir(agent_id), ignore_errors=True)  # its files must not reach a later agent
     return {"ok": True}
