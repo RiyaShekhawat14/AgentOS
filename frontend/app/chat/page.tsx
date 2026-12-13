@@ -9,6 +9,7 @@ import { AgentSelect } from "@/components/AgentSelect";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Field";
+import { Markdown } from "@/components/Markdown";
 
 type ChatItem = { id: number; agent_id: number; agent_name: string | null; title: string };
 type TurnStep = { id: number; tool: string; status: string; ms: number };
@@ -64,7 +65,7 @@ function AgentReply({ turn }: { turn: Turn }) {
   if (turn.status === "waiting_approval") return <p className="text-sm text-gray-600">Waiting for your approval above.</p>;
   if (turn.status === "running") return <p className="animate-pulse text-sm text-gray-500">Thinking...</p>;
   if (turn.status === "failed") return <p className="text-sm text-clay-700">{turn.error ?? "The run failed."}</p>;
-  return <p className="whitespace-pre-line text-sm">{turn.reply ?? "(no reply)"}</p>;
+  return turn.reply ? <Markdown text={turn.reply} className="text-sm" /> : <p className="text-sm">(no reply)</p>;
 }
 
 export default function ChatPage() {
@@ -88,6 +89,7 @@ export default function ChatPage() {
   async function open(id: number) {
     setError("");
     setAttached([]);
+    setChat(null);  // nothing can be sent to the old chat while the new one loads
     try {
       setChat(await api<ChatDetail>(`/chats/${id}`));
     } catch (e) {
@@ -97,6 +99,7 @@ export default function ChatPage() {
 
   async function newChat(forAgent: number | null = agentId) {
     if (forAgent === null) return;
+    setChat(null);  // nothing can be sent to the old chat while the new one is created
     try {
       const c = await api<ChatItem>("/chats", { method: "POST", body: JSON.stringify({ agent_id: forAgent }) });
       setError("");
@@ -126,7 +129,9 @@ export default function ChatPage() {
   // While the agent is answering, check again every 2 seconds.
   const answering = chat?.turns.some((t) => t.status !== null && isActive(t.status)) ?? false;
   const refresh = () => {
-    if (chat) api<ChatDetail>(`/chats/${chat.id}`).then(setChat).catch(() => {});
+    // A late answer for a chat the user has left must not replace the open one.
+    if (chat) api<ChatDetail>(`/chats/${chat.id}`)
+      .then((fresh) => setChat((open) => (open?.id === fresh.id ? fresh : open))).catch(() => {});
   };
   useEffect(() => {
     if (!chat || !answering) return;
@@ -158,6 +163,7 @@ export default function ChatPage() {
 
   async function send() {
     if (!chat || !message.trim()) return;
+    const sentTo = chat.id;
     const files = attached.length ? `\n\n(Attached files: ${attached.join(", ")}. Use these file names with your tools.)` : "";
     setBusy(true);
     setError("");
@@ -166,7 +172,7 @@ export default function ChatPage() {
         method: "POST",
         body: JSON.stringify({ message: message.trim() + files }),
       });
-      setChat({ ...chat, turns: [...chat.turns, turn] });
+      setChat((open) => (open?.id === sentTo ? { ...open, turns: [...open.turns, turn] } : open));
       setMessage("");
       setAttached([]);
       if (chat.turns.length === 0) loadList();
@@ -208,7 +214,7 @@ export default function ChatPage() {
       {agentsError && <p className="mb-4 text-clay-700">{agentsError}</p>}
       {error && <p className="mb-4 text-clay-700" role="alert">{error}</p>}
 
-      <div className="grid gap-6 md:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="card h-fit p-4">
           {agents && (
             <>
