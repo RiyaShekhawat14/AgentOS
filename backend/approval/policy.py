@@ -22,6 +22,7 @@ DEFAULT_MODES = {
     "document_reader": "auto",
     "pdf_export": "ask",  # writes a file
     "code_file": "ask",  # writes a file (never runs it)
+    "ask_agent": "auto",  # the helper agent still asks before its own risky tools
 }
 MODES = ("auto", "ask", "blocked")
 CODE_TOOLS = ("code", "test_runner")  # tools that run Python on the server
