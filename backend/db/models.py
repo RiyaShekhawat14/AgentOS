@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import String, Text, ForeignKey, JSON, DateTime, Integer, Boolean
+from sqlalchemy import String, Text, ForeignKey, JSON, DateTime, Integer, Boolean, LargeBinary, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from pgvector.sqlalchemy import Vector
 from backend.db.session import Base
@@ -120,3 +120,16 @@ class OutboxEmail(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     decided: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class AgentFile(Base):
+    """A file of an agent (an upload, or one a tool made). Kept in the database because a cloud
+    server's disk is wiped on every restart; the agent's folder on disk is only a working copy."""
+    __tablename__ = "agent_files"
+    __table_args__ = (UniqueConstraint("agent_id", "name"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    agent_id: Mapped[int] = mapped_column(ForeignKey("agents.id"))
+    name: Mapped[str] = mapped_column(String(255))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
