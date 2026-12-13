@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/Field";
 import { Markdown } from "@/components/Markdown";
 
 type ChatItem = { id: number; agent_id: number; agent_name: string | null; title: string };
-type TurnStep = { id: number; tool: string; status: string; ms: number };
+// run_id: a teammate agent's steps (helper) belong to its own run; agent: who ask_agent asked.
+type TurnStep = { id: number; run_id?: number; tool: string; status: string; ms: number; helper?: string; agent?: string };
 type Turn = {
   id: number;
   message: string;
@@ -44,9 +45,12 @@ function Steps({ turn, onDecide }: { turn: Turn; onDecide: (step: TurnStep, appr
       {turn.steps.map((s) => (
         <li key={s.id} className="flex flex-wrap items-center gap-2">
           <span aria-hidden>{STEP_ICON[s.status] ?? "•"}</span>
-          <span className="font-medium">{toolLabel(s.tool)}</span>
+          <span className="font-medium">
+            {s.helper && <span className="font-normal text-gray-500">↳ {s.helper} · </span>}
+            {toolLabel(s.tool)}{s.agent && ` → ${s.agent}`}
+          </span>
           <span className="text-gray-400">
-            {STEP_TEXT[s.status] ?? s.status}
+            {s.tool === "self_check" && s.status === "failed" ? "found a problem, fixing it" : STEP_TEXT[s.status] ?? s.status}
             {s.status === "done" && s.ms > 0 && ` · ${(s.ms / 1000).toFixed(1)}s`}
           </span>
           {s.status === "waiting_approval" && (
@@ -190,7 +194,7 @@ export default function ChatPage() {
   async function decide(turn: Turn, step: TurnStep, approve: boolean) {
     setError("");
     try {
-      await api(`/runs/${turn.run_id}/steps/${step.id}/${approve ? "approve" : "reject"}`, { method: "POST" });
+      await api(`/runs/${step.run_id ?? turn.run_id}/steps/${step.id}/${approve ? "approve" : "reject"}`, { method: "POST" });
       refresh();
     } catch (e) {
       setError(errorMessage(e));
