@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { toolLabel } from "@/lib/agents";
 import { RunStep, STEP_STATUS_LABEL } from "@/lib/runs";
 import { StatusBadge } from "@/components/runs/StatusBadge";
@@ -9,7 +10,9 @@ export function StepDetail({ step }: { step: RunStep | null }) {
     return <p className="text-sm text-gray-500">Click a step in the graph to see what the agent sent and received.</p>;
   }
   const { thought, ...output } = step.output ?? {};
-  const label = step.type === "tool" ? toolLabel(step.tool ?? "tool") : step.type === "plan" ? "Plan" : "Final step";
+  const label = step.type === "tool" ? toolLabel(step.tool ?? "tool")
+    : step.type === "plan" ? "Plan" : step.type === "verify" ? "Self-check" : "Final step";
+  const helperRun = step.tool === "ask_agent" && typeof output.run_id === "number" ? output.run_id : null;
   return (
     <div className="space-y-3 text-sm">
       <div className="flex items-center gap-2">
@@ -17,6 +20,11 @@ export function StepDetail({ step }: { step: RunStep | null }) {
         <StatusBadge status={step.status} />
         {step.ms > 0 && <span className="text-gray-500">{(step.ms / 1000).toFixed(1)}s</span>}
       </div>
+      {helperRun !== null && (
+        <Link href={`/runs/${helperRun}`} className="inline-block font-medium text-brand-600 underline">
+          Open the run of {String(output.agent ?? "the teammate agent")}
+        </Link>
+      )}
       {typeof thought === "string" && thought && (
         <div>
           <div className="mb-1 text-xs font-medium uppercase text-gray-500">Why</div>

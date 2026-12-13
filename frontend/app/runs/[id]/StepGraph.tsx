@@ -13,6 +13,7 @@ const BORDER: Record<string, string> = {
 
 function title(step: RunStep): string {
   if (step.type === "plan") return "Plan";
+  if (step.type === "verify") return "Self-check";
   if (step.type === "observe") return step.status === "done" ? "Final answer" : "Run failed";
   return toolLabel(step.tool ?? "tool");
 }
