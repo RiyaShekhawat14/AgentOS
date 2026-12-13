@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import Link from "next/link";
+import { AgentFiles } from "@/app/agents/[id]/AgentFiles";
 
 type Schedule = {
   id: number;
@@ -162,6 +163,12 @@ export default function SchedulePage() {
           <Field label="Task" hint="What the agent should do each time, e.g. Analyze Sales.csv and report the top 3 products">
             <Textarea rows={3} value={task} onChange={(e) => setTask(e.target.value)} maxLength={2000} />
           </Field>
+          {agentId !== null && (
+            <div className="mb-4">
+              <AgentFiles agentId={agentId} embedded
+                onUse={(name) => setTask((t) => (t.includes(name) ? t : `${t.trim()}${t.trim() ? " " : ""}Use the file ${name}.`))} />
+            </div>
+          )}
           <Button onClick={create} disabled={!task.trim() || !time}>Create schedule</Button>
         </section>
       )}
