@@ -70,6 +70,11 @@ def stop_run(db: Session, run: Run) -> bool:
     run.status = "failed"
     run.ended = datetime.utcnow()
     db.commit()
+    # A teammate agent working for this run (ask_agent) is stopped too.
+    for step in db.scalars(select(Step).where(Step.run_id == run.id, Step.tool == "ask_agent")).all():
+        child = db.get(Run, (step.output or {}).get("run_id") or 0)
+        if child is not None:
+            stop_run(db, child)
     return True
 
 

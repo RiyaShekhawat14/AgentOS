@@ -80,6 +80,7 @@ export function stepSummary(step: RunStep): string {
     return plan.length ? plan.map(String).join(" > ") : "Working step by step";
   }
   if (step.type === "observe") return String(out.answer ?? out.error ?? "");
+  if (step.type === "verify") return out.ok ? "The answer matches the task and the tool results" : String(out.problem ?? "");
   const first = Object.values(step.input ?? {})[0];
   return typeof first === "string" ? first.split("\n")[0] : JSON.stringify(step.input ?? {});
 }

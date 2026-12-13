@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.approval import service as approval
@@ -17,6 +18,9 @@ MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "8"))          # tool calls per run
 RUN_TIMEOUT = float(os.getenv("AGENT_RUN_TIMEOUT", "300"))  # seconds, waiting for a human not counted
 APPROVAL_TIMEOUT = float(os.getenv("AGENT_APPROVAL_TIMEOUT", "600"))
 FORMAT_RETRIES = 2  # extra tries when the model does not answer in the expected JSON
+# Self-check: before a final answer that used tools goes out, the model checks it once against the
+# task and the tool results, and gets one chance to fix a problem. AGENT_VERIFY=0 turns it off.
+VERIFY = os.getenv("AGENT_VERIFY", "1").lower() not in ("0", "false", "no")
 ACTIVE = ("running", "waiting_approval")
 
 
@@ -31,6 +35,7 @@ class State(TypedDict, total=False):
     plan: list
     nudged_at: int  # how many tools had run when the model was last told to use a skipped tool
     used: list  # tools that have run in this run
+    verified: bool  # the self-check has already sent the model back once
 
 
 def _default_retrieve(agent_id, query, k=4):
@@ -56,8 +61,10 @@ class RunEngine:
 
     def __init__(self, run_id: int, session_factory: Callable[[], Session], llm,
                  retrieve=_default_retrieve, memory_get=_default_memory_get,
-                 memory_save=_default_memory_save, sleep=time.sleep, clock=time.monotonic):
+                 memory_save=_default_memory_save, sleep=time.sleep, clock=time.monotonic,
+                 parent_run_id: int | None = None):
         self.run_id = run_id
+        self.parent_run_id = parent_run_id  # set when another agent asked this one (ask_agent)
         self.session_factory = session_factory
         self.llm = llm
         self.retrieve, self.memory_get, self.memory_save = retrieve, memory_get, memory_save
@@ -97,6 +104,17 @@ class RunEngine:
         self.db.refresh(self.run)
         if self.run.status not in ACTIVE:
             return "stopped"
+        if self.parent_run_id is not None:
+            parent = self.db.get(Run, self.parent_run_id)
+            if parent is not None:
+                self.db.refresh(parent)
+            if parent is None or parent.status not in ACTIVE:
+                # The agent that asked was stopped, so this helper run stops too.
+                self.run.status, self.run.ended = "failed", datetime.utcnow()
+                self.db.add(Step(run_id=self.run.id, type="observe", status="failed",
+                                 output={"error": "Stopped because the agent that asked for this was stopped."}))
+                self.db.commit()
+                return "stopped"
         if self.clock() - self.started - self.waited > RUN_TIMEOUT:
             return "timeout"
         return None
@@ -152,14 +170,15 @@ class RunEngine:
         g = StateGraph(State)
         for name, fn in [("init", self._init), ("plan", self._plan), ("decide", self._decide),
                          ("guard", self._guard), ("approve", self._approve),
-                         ("execute", self._execute), ("finish", self._finish_node)]:
+                         ("execute", self._execute), ("verify", self._verify), ("finish", self._finish_node)]:
             g.add_node(name, self._node(fn))
         route = lambda s: s.get("route", "end")  # noqa: E731
         g.add_edge(START, "init")
         g.add_conditional_edges("init", route, {"plan": "plan", "end": END})
         g.add_conditional_edges("plan", route, {"decide": "decide", "end": END})
-        g.add_conditional_edges("decide", route, {"final": "finish", "tool": "guard",
+        g.add_conditional_edges("decide", route, {"final": "finish", "tool": "guard", "verify": "verify",
                                                   "decide": "decide", "end": END})
+        g.add_conditional_edges("verify", route, {"final": "finish", "decide": "decide", "end": END})
         g.add_conditional_edges("guard", route, {"execute": "execute", "approve": "approve",
                                                  "decide": "decide", "end": END})
         g.add_conditional_edges("approve", route, {"execute": "execute", "decide": "decide", "end": END})
@@ -178,9 +197,15 @@ class RunEngine:
         agent, run = self.agent, self.run
         usable = [t for t in agent.tools or []
                   if decide(agent.tools, agent.permissions, t).mode != "blocked"]
+        if self.parent_run_id is not None:
+            usable = [t for t in usable if t != "ask_agent"]  # a helper cannot ask a third agent
         memory = self._safe(self.memory_get, agent.id, default=[])
         docs = self._safe(self.retrieve, agent.id, run.task, 4, default=[])
         system = prompts.build_system_prompt(agent.instructions or "", describe(usable), memory, docs)
+        if "ask_agent" in usable:
+            system += "\n\n" + prompts.team_text([
+                {"name": a.name, "tools": list(a.tools or []), "about": a.instructions or ""}
+                for a in self._team()])
         return {"route": "plan", "messages": [{"role": "system", "content": system},
                                               {"role": "user", "content": f"Task: {run.task}"}]}
 
@@ -218,14 +243,18 @@ class RunEngine:
                       if decide(self.agent.tools, self.agent.permissions, t).mode != "blocked"]
             named = prompts.tools_named(f"{self.run.task} {' '.join(state.get('plan') or [])}", usable)
             used = state.get("used") or []
-            wanted = [t for t in named if t not in used]
+            # Work given to a teammate (ask_agent) counts: the teammate used the tools.
+            wanted = [] if "ask_agent" in used else [t for t in named if t not in used]
             last = state.get("nudged_at")
             if wanted and (last is None or len(used) > last):
                 reminder = prompts.USE_TOOL_REMINDER.format(tools=", ".join(wanted))
                 return {"route": "decide", "nudged_at": len(used),
                         "messages": update["messages"] + [{"role": "user", "content": reminder}]}
         if action["action"] == "final":
-            return {**update, "route": "final", "answer": action["answer"].strip(),
+            # Check the answer once if tools were used. Helper runs are checked too: only they can see
+            # their own tool results (the agent that asked only gets their answer).
+            check = VERIFY and state.get("used") and not state.get("verified")
+            return {**update, "route": "verify" if check else "final", "answer": action["answer"].strip(),
                     "remember": str(action.get("remember") or "").strip()}
         return {**update, "route": "tool"}
 
@@ -273,7 +302,10 @@ class RunEngine:
         action = state["action"]
         tool, args = action["tool"].strip(), action.get("args") or {}
         t0 = self.clock()
-        result = run_tool(tool, args, self.agent.id, db=self.db)
+        if tool == "ask_agent":
+            result = self._delegate(args, state["step_id"])
+        else:
+            result = run_tool(tool, args, self.agent.id, db=self.db)
         step = self.db.get(Step, state["step_id"])
         step.status = "done" if result["ok"] else "failed"
         step.output = {**result, "thought": action.get("thought")}
@@ -289,6 +321,67 @@ class RunEngine:
         return {"route": "decide", "tool_calls": state["tool_calls"] + 1,
                 "used": (state.get("used") or []) + [tool],
                 "messages": state["messages"] + [{"role": "user", "content": text}]}
+
+    # ---------- multi-agent ----------
+    def _team(self) -> list[Agent]:
+        """The user's other agents, which this agent can ask for help."""
+        return list(self.db.scalars(select(Agent).where(Agent.user_id == self.agent.user_id,
+                                                        Agent.id != self.agent.id).order_by(Agent.id)))
+
+    def _delegate(self, args: dict, step_id: int) -> dict:
+        """ask_agent: run a teammate agent on a sub-task, in its own run, and return its answer."""
+        name, task = str(args.get("agent") or "").strip(), str(args.get("task") or "").strip()
+        team = self._team()
+        helper = next((a for a in team if a.name.strip().lower() == name.lower()), None)
+        if helper is None:
+            names = ", ".join(a.name for a in team) or "none"
+            return {"ok": False, "error": f"No teammate agent called '{name}'. Your team: {names}."}
+        if not task:
+            return {"ok": False, "error": "Say what the teammate agent should do (task)."}
+        child = Run(agent_id=helper.id, status="running",
+                    task=f"{task[:4000]}\n\n(Asked by your teammate agent '{self.agent.name}'.)")
+        self.db.add(child)
+        self.db.commit()
+        step = self.db.get(Step, step_id)
+        step.output = {"agent": helper.name, "run_id": child.id}  # lets the pages link to it while it works
+        self.db.commit()
+        t0 = self.clock()
+        RunEngine(child.id, self.session_factory, self.llm, retrieve=self.retrieve,
+                  memory_get=self.memory_get, memory_save=self.memory_save, sleep=self.sleep,
+                  clock=self.clock, parent_run_id=self.run.id).execute()
+        self.waited += self.clock() - t0  # the helper has its own time limit
+        self.db.expire_all()
+        child = self.db.get(Run, child.id)
+        last = self.db.scalars(select(Step).where(Step.run_id == child.id, Step.type == "observe")
+                               .order_by(Step.id.desc())).first()
+        out = (last.output if last else None) or {}
+        if child.status == "done":
+            return {"ok": True, "agent": helper.name, "run_id": child.id, "result": out.get("answer")}
+        return {"ok": False, "agent": helper.name, "run_id": child.id,
+                "error": f"{helper.name} could not finish: {out.get('error') or 'no answer'}"}
+
+    # ---------- self-check ----------
+    def _verify(self, state: State):
+        stop = self._alive_or_end()
+        if stop:
+            return stop
+        t0 = self.clock()
+        try:
+            data = prompts.parse_json(self.llm.chat(state["messages"] + [
+                {"role": "user", "content": prompts.VERIFY_REQUEST}]))
+        except Exception:
+            data = None  # the check could not run (e.g. rate limit): keep the answer rather than fail the run
+        if not isinstance(data, dict) or not isinstance(data.get("ok"), bool):
+            return {"route": "final"}
+        problem = str(data.get("problem") or "").strip()[:500]
+        ok = data["ok"] or not problem
+        self._step("verify", output={"ok": ok, **({"problem": problem} if not ok else {})},
+                   status="done" if ok else "failed", ms=int((self.clock() - t0) * 1000))
+        if ok:
+            return {"route": "final"}
+        return {"route": "decide", "verified": True,
+                "messages": state["messages"] + [
+                    {"role": "user", "content": prompts.VERIFY_FIX.format(problem=problem)}]}
 
     def _finish_node(self, state: State):
         answer = state["answer"]

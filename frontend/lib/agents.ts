@@ -17,6 +17,7 @@ export const TOOLS = [
   { id: "document_reader", label: "Document Reader", hint: "Read an uploaded PDF, Word or text file" },
   { id: "pdf_export", label: "Save as PDF", hint: "Save a summary or report as a PDF to download" },
   { id: "code_file", label: "Save code file", hint: "Save code as a file to download (never run)" },
+  { id: "ask_agent", label: "Ask another agent", hint: "Give part of the task to one of your other agents" },
 ] as const;
 
 export type ToolName = (typeof TOOLS)[number]["id"];
@@ -46,7 +47,7 @@ export type Agent = {
 export type AgentInput = Omit<Agent, "id">;
 
 export const toolLabel = (id: string) =>
-  TOOLS.find((t) => t.id === id)?.label ?? id;
+  id === "self_check" ? "Self-check" : TOOLS.find((t) => t.id === id)?.label ?? id;
 
 // Ready-made agents from GET /agent-templates. They only fill the New agent form.
 export type AgentTemplate = {

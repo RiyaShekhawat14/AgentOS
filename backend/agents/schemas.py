@@ -9,6 +9,7 @@ ALLOWED_TOOLS = (
     "test_runner", "code_linter", "github_reader",
     "queue_email",
     "document_reader", "pdf_export", "code_file",
+    "ask_agent",
 )
 
 PermissionMode = Literal["auto", "ask", "blocked"]

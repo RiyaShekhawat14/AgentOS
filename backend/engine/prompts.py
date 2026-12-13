@@ -20,7 +20,29 @@ USE_TOOL_REMINDER = (
     '{{"action": "tool", "thought": "...", "tool": "<name>", "args": {{...}}}}. '
     "Give a final answer only after you have read the tool result."
 )
+VERIFY_REQUEST = (
+    "Check your final answer before it goes to the user. Compare it with the task and with the tool "
+    "results above. Is everything the task asked for done (for example a file that had to be saved), "
+    "and does every number and fact match the tool results? Only report a real problem: a wrong or "
+    "unsupported fact or number (a calculated number that no tool result shows is a problem: it must be "
+    "calculated with a tool), or something the user asked for that is missing. Do not complain "
+    "about which tool or teammate did the work. "
+    'Reply with JSON only: {"ok": true} or {"ok": false, "problem": "<what is wrong or missing>"}'
+)
+VERIFY_FIX = (
+    "A check of your answer found a problem: {problem}\n"
+    "Fix it: use a tool if something is missing, then give the corrected final answer as ONE JSON object."
+)
 OBSERVATION_LIMIT = 2000
+
+
+def team_text(agents: list[dict]) -> str:
+    """The 'Your team' part of the prompt for an agent that may use ask_agent."""
+    if not agents:
+        return "Your team: you have no teammate agents yet, so do not use ask_agent."
+    lines = [f"- {a['name']}: tools {', '.join(a['tools']) or 'none'}. {a['about'][:150]}" for a in agents]
+    return ("Your team (other agents you can give work to with ask_agent; each one only has its own tools):\n"
+            + "\n".join(lines))
 
 
 def tools_named(text: str, tools: list[str]) -> list[str]:
