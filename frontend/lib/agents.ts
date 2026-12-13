@@ -14,6 +14,9 @@ export const TOOLS = [
   { id: "code_linter", label: "Code Checker", hint: "Find bugs and style issues without running code" },
   { id: "github_reader", label: "GitHub Reader", hint: "Read a public GitHub repository" },
   { id: "queue_email", label: "Email to list (Outbox)", hint: "Write a marketing email; it waits for your approval" },
+  { id: "document_reader", label: "Document Reader", hint: "Read an uploaded PDF, Word or text file" },
+  { id: "pdf_export", label: "Save as PDF", hint: "Save a summary or report as a PDF to download" },
+  { id: "code_file", label: "Save code file", hint: "Save code as a file to download (never run)" },
 ] as const;
 
 export type ToolName = (typeof TOOLS)[number]["id"];
@@ -27,7 +30,7 @@ export const MODES: { id: PermissionMode; label: string }[] = [
 
 // Risky tools (they run code or write files) ask for approval unless the user changes it.
 // Mirrors DEFAULT_MODES in backend/approval/policy.py
-const ASK_FIRST: readonly ToolName[] = ["code", "test_runner", "resume_export"];
+const ASK_FIRST: readonly ToolName[] = ["code", "test_runner", "resume_export", "pdf_export", "code_file"];
 export const defaultMode = (tool: ToolName): PermissionMode =>
   ASK_FIRST.includes(tool) ? "ask" : "auto";
 

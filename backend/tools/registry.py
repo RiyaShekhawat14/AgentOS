@@ -1,6 +1,6 @@
-from backend.tools import (answer_scorer, calculator, code, code_linter, csv_reader, github_reader, jd_matcher,
-                           queue_email, question_bank, resume_export, resume_parser, test_runner, web_fetch,
-                           web_search)
+from backend.tools import (answer_scorer, calculator, code, code_file, code_linter, csv_reader, document_reader,
+                           github_reader, jd_matcher, pdf_export, queue_email, question_bank, resume_export,
+                           resume_parser, test_runner, web_fetch, web_search)
 from backend.tools import stored_files
 from backend.tools.base import Tool, ToolContext, ToolError, agent_data_dir
 
@@ -10,6 +10,7 @@ TOOLS: dict[str, Tool] = {m.TOOL.name: m.TOOL for m in (
     question_bank, answer_scorer, web_fetch,           # interview prep
     test_runner, code_linter, github_reader,           # coding
     queue_email,                                       # marketing
+    document_reader, pdf_export, code_file,            # documents and files
 )}
 
 

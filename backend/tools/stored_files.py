@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from backend.db.models import AgentFile
 from backend.tools.base import agent_data_dir
+from backend.tools.files import CODE_TYPES
 
-FILE_TYPES = (".csv", ".pdf", ".docx", ".txt", ".md")
+FILE_TYPES = (".csv", ".pdf", ".docx", ".txt", ".md") + CODE_TYPES
 
 
 def save(db: Session, agent_id: int, name: str, data: bytes) -> None:

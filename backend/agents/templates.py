@@ -34,19 +34,23 @@ TEMPLATES = [
     {
         "id": "code",
         "name": "Code Helper",
-        "summary": "Reviews Python code and public GitHub repositories, and tests solutions.",
+        "summary": "Reviews Python code and public GitHub repositories, tests solutions and saves code files.",
         "instructions": (
             "You review code. Point out bugs first, then style. Show short fixed code. "
-            "Ask before running anything."),
-        "tools": {"code_linter": "auto", "github_reader": "auto", "test_runner": "ask"},
+            "Ask before running anything. When the user wants the code as a file, save it with code_file."),
+        "tools": {"code_linter": "auto", "github_reader": "auto", "test_runner": "ask", "code_file": "ask"},
         "starter": "Check this function for bugs: def add(a, b): return a - b",
     },
     {
         "id": "research",
         "name": "Research Assistant",
-        "summary": "Searches the web, reads pages and CSV files, and does the maths.",
-        "instructions": "You research a question and answer with short points and the sources you used.",
-        "tools": {"web_search": "auto", "web_fetch": "auto", "calculator": "auto", "csv_reader": "auto"},
+        "summary": "Searches the web, reads pages, documents and CSV files, does the maths and saves PDFs.",
+        "instructions": (
+            "You research a question and answer with short points and the sources you used. "
+            "To summarise an uploaded file, read it with document_reader. "
+            "When the user asks for a PDF, save your answer with pdf_export."),
+        "tools": {"web_search": "auto", "web_fetch": "auto", "calculator": "auto", "csv_reader": "auto",
+                  "document_reader": "auto", "pdf_export": "ask"},
         "starter": "Find the latest repo rate in India and explain it in two lines.",
     },
 ]

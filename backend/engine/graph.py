@@ -29,7 +29,7 @@ class State(TypedDict, total=False):
     answer: str
     remember: str
     plan: list
-    nudged: bool  # True once the model was told to use a tool it skipped (only done once)
+    nudged_at: int  # how many tools had run when the model was last told to use a skipped tool
     used: list  # tools that have run in this run
 
 
@@ -209,17 +209,20 @@ class RunEngine:
             messages = messages + [{"role": "user", "content": prompts.FORCE_FINAL}]
         action, raw = self._ask(messages, allow_tools=not out_of_calls)
         update = {"messages": state["messages"] + [{"role": "assistant", "content": raw}], "action": action}
-        if action["action"] == "final" and not state.get("nudged"):
+        if action["action"] == "final":
             # Some models plan to use a tool and then answer from memory (and get sums wrong).
             # If the task or plan names a tool this agent may use and it has not run yet,
-            # send the model back once.
+            # send the model back. It is sent back again only after it has run another tool in between
+            # (e.g. it read the file but still has not made the PDF), so this can never loop.
             usable = [t for t in self.agent.tools or []
                       if decide(self.agent.tools, self.agent.permissions, t).mode != "blocked"]
             named = prompts.tools_named(f"{self.run.task} {' '.join(state.get('plan') or [])}", usable)
-            wanted = [t for t in named if t not in (state.get("used") or [])]
-            if wanted:
+            used = state.get("used") or []
+            wanted = [t for t in named if t not in used]
+            last = state.get("nudged_at")
+            if wanted and (last is None or len(used) > last):
                 reminder = prompts.USE_TOOL_REMINDER.format(tools=", ".join(wanted))
-                return {"route": "decide", "nudged": True,
+                return {"route": "decide", "nudged_at": len(used),
                         "messages": update["messages"] + [{"role": "user", "content": reminder}]}
         if action["action"] == "final":
             return {**update, "route": "final", "answer": action["answer"].strip(),
