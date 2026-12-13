@@ -91,7 +91,7 @@ def test_tool_then_answer(setup, db_session):
     t = steps[1]
     assert (t.tool, t.status, t.input) == ("calculator", "done", {"expression": "12*7"})
     assert t.output["ok"] and t.output["result"]["result"] == 84 and t.output["thought"] == "use calculator"
-    assert "Result of calculator" in llm.calls[-1][-1]["content"]  # the model saw the observation
+    assert "Result of calculator" in llm.calls[2][-1]["content"]  # the model saw the observation
 
 
 def test_tool_failure_is_shown_and_model_can_recover(setup, db_session):
