@@ -53,6 +53,18 @@ TEMPLATES = [
                   "document_reader": "auto", "pdf_export": "ask"},
         "starter": "Find the latest repo rate in India and explain it in two lines.",
     },
+    {
+        "id": "team",
+        "name": "Team Lead",
+        "summary": "Splits a big task, gives parts to your other agents, checks their work and combines it.",
+        "instructions": (
+            "You lead a team of agents. Split the task into parts, give each part to the teammate whose "
+            "tools fit it with ask_agent (one part at a time, with every detail it needs), then check "
+            "and combine their answers. Do small maths yourself with the calculator. "
+            "When the user asks for a PDF, save the combined answer with pdf_export."),
+        "tools": {"ask_agent": "auto", "calculator": "auto", "pdf_export": "ask"},
+        "starter": "Ask the Research Assistant to find the latest repo rate in India, then explain it in two lines.",
+    },
 ]
 
 
