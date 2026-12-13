@@ -10,7 +10,7 @@ from backend.tests.conftest import make_user
 def test_defaults_ask_only_for_risky_tools():
     tools = list(DEFAULT_MODES)
     asks = {t for t in tools if decide(tools, {}, t).mode == "ask"}
-    assert asks == {"code", "test_runner", "resume_export"}
+    assert asks == {"code", "test_runner", "resume_export", "pdf_export", "code_file"}
     assert all(decide(tools, {}, t).mode == "auto" for t in set(tools) - asks)
 
 
