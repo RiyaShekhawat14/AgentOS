@@ -8,6 +8,9 @@ import urllib.request
 # Groq has an OpenAI-compatible API (https://console.groq.com/docs).
 DEFAULT_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
+# Used once when the main model is busy (rate limit) or Groq has a server problem.
+# Groq counts its limits per model, so another free model usually still has room. Set it empty to turn this off.
+DEFAULT_FALLBACK_MODEL = "openai/gpt-oss-20b"
 
 # The free plan has a small tokens-per-minute limit, so a few parallel calls at most.
 # Runs waiting for a human do not hold a slot, because the limit is on model calls, not on runs.
@@ -32,6 +35,7 @@ class GroqLLM:
                  base_url: str | None = None, timeout: float = 60):
         self.api_key = api_key or os.getenv("GROQ_API_KEY") or ""
         self.model = model or os.getenv("GROQ_MODEL") or DEFAULT_MODEL
+        self.fallback_model = os.getenv("GROQ_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
         self.base_url = (base_url or os.getenv("GROQ_BASE_URL") or DEFAULT_URL).rstrip("/")
         self.timeout = timeout
 
@@ -67,9 +71,11 @@ class GroqLLM:
             if e.code == 401:
                 raise LLMError("Groq rejected the API key (401). Check GROQ_API_KEY.")
             if e.code == 404:
-                raise LLMError(f"Model '{self.model}' was not found on Groq. Check GROQ_MODEL.")
+                model = (payload or {}).get("model", self.model)
+                raise LLMError(f"Model '{model}' was not found on Groq. Check GROQ_MODEL.")
             if e.code == 429:
                 err = LLMError("Groq rate limit reached (free plan). Wait a minute and try again.")
+                err.temporary = True  # type: ignore[attr-defined]
                 try:
                     err.retry_after = float(e.headers.get("retry-after"))  # type: ignore[attr-defined]
                 except (TypeError, ValueError):
@@ -78,27 +84,42 @@ class GroqLLM:
             err = LLMError(f"Groq returned an error ({e.code}): {detail}")
             err.status = e.code  # type: ignore[attr-defined]
             err.detail = full  # type: ignore[attr-defined]
+            err.temporary = e.code >= 500  # type: ignore[attr-defined]
             raise err
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            raise LLMError(f"Cannot reach Groq at {self.base_url} ({e}).")
+            err = LLMError(f"Cannot reach Groq at {self.base_url} ({e}).")
+            err.temporary = True  # type: ignore[attr-defined]
+            raise err
         except ValueError:
             raise LLMError("Groq sent an answer that could not be read.")
 
     def chat(self, messages: list[dict]) -> str:
         """Send the conversation and return the model's reply text (JSON mode)."""
-        text = self._reply(messages)
+        text = self._reply_or_fallback(messages)
         if text is None:
             # A rare empty reply (gpt-oss): ask once more before giving up.
-            text = self._reply(messages + [{"role": "user", "content": EMPTY_REPLY_REMINDER}])
+            text = self._reply_or_fallback(messages + [{"role": "user", "content": EMPTY_REPLY_REMINDER}])
         if text is None:
             raise LLMError("The model sent an empty answer.")
         return text
 
-    def _reply(self, messages: list[dict]) -> str | None:
+    def _reply_or_fallback(self, messages: list[dict]) -> str | None:
+        """Ask the main model; if it is busy or Groq has a server problem, ask the fallback model once."""
+        try:
+            return self._reply(messages, self.model)
+        except LLMError as e:
+            if not getattr(e, "temporary", False) or not self.fallback_model or self.fallback_model == self.model:
+                raise
+            try:
+                return self._reply(messages, self.fallback_model)
+            except LLMError:
+                raise e from None  # the main model's error says more to the user
+
+    def _reply(self, messages: list[dict], model: str) -> str | None:
         """One request. The reply text, or None when the model wrote nothing usable."""
-        payload = {"model": self.model, "messages": messages, "temperature": 0.2,
+        payload = {"model": model, "messages": messages, "temperature": 0.2,
                    "response_format": {"type": "json_object"}}
-        if self.model.startswith("openai/gpt-oss"):
+        if model.startswith("openai/gpt-oss"):
             # In JSON mode gpt-oss tends to write a final answer at once, even when its own
             # reasoning says to call a tool first. In plain text it follows the protocol.
             payload.pop("response_format")

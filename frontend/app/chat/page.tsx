@@ -26,7 +26,7 @@ type Turn = {
 type ChatDetail = ChatItem & { turns: Turn[] };
 
 const POLL_MS = 2000;
-const FILE_TYPES = ".csv,.pdf,.docx,.txt,.md"; // the same list the agent files API accepts
+const FILE_TYPES = ".csv,.pdf,.docx,.txt,.md,.py,.js,.ts,.tsx,.jsx,.java,.c,.cpp,.html,.css,.sql,.json,.sh"; // the same list the agent files API accepts
 
 const STEP_ICON: Record<string, string> = {
   running: "⏳", waiting_approval: "✋", done: "✅", failed: "⚠️", blocked: "⛔", rejected: "✖️",
@@ -161,20 +161,24 @@ export default function ChatPage() {
     }
   }
 
-  async function send() {
-    if (!chat || !message.trim()) return;
+  // again: the message of a failed turn, sent once more as it was (with its file note).
+  async function send(again?: string) {
+    if (!chat || (!again && !message.trim())) return;
     const sentTo = chat.id;
     const files = attached.length ? `\n\n(Attached files: ${attached.join(", ")}. Use these file names with your tools.)` : "";
+    const text = again ?? message.trim() + files;
     setBusy(true);
     setError("");
     try {
       const turn = await api<Turn>(`/chats/${chat.id}/messages`, {
         method: "POST",
-        body: JSON.stringify({ message: message.trim() + files }),
+        body: JSON.stringify({ message: text }),
       });
       setChat((open) => (open?.id === sentTo ? { ...open, turns: [...open.turns, turn] } : open));
-      setMessage("");
-      setAttached([]);
+      if (!again) {
+        setMessage("");
+        setAttached([]);
+      }
       if (chat.turns.length === 0) loadList();
     } catch (e) {
       setError(errorMessage(e));
@@ -191,6 +195,19 @@ export default function ChatPage() {
     } catch (e) {
       setError(errorMessage(e));
     }
+  }
+
+  // Stop button: ends the run that is answering now (the same as Stop on the Runs page).
+  async function stop() {
+    const turn = chat?.turns.find((t) => t.status !== null && isActive(t.status));
+    if (!turn) return;
+    setError("");
+    try {
+      await api(`/runs/${turn.run_id}/stop`, { method: "POST" });
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+    refresh();
   }
 
   async function remove(id: number) {
@@ -249,7 +266,7 @@ export default function ChatPage() {
                 {chat.turns.length === 0 && (
                   <p className="text-sm text-gray-500">Say hello, or give the agent a task. Use 📎 to attach a resume, job description or CSV file.</p>
                 )}
-                {chat.turns.map((t) => (
+                {chat.turns.map((t, i) => (
                   <div key={t.id} className="space-y-2">
                     <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-brand-50 px-4 py-2 text-sm text-gray-900">
                       <p className="whitespace-pre-line">{t.message}</p>
@@ -257,6 +274,10 @@ export default function ChatPage() {
                     <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-gray-50 px-4 py-2 text-gray-900">
                       <Steps turn={t} onDecide={(s, ok) => decide(t, s, ok)} />
                       <AgentReply turn={t} />
+                      {t.status === "failed" && i === chat.turns.length - 1 && !answering && (
+                        <button className="mt-1 text-xs font-medium text-brand-600 underline disabled:opacity-50"
+                                disabled={busy} onClick={() => send(t.message)}>Try again</button>
+                      )}
                       {t.tools.length > 0 && (
                         <p className="mt-1 text-xs text-gray-500">
                           <Link href={`/runs/${t.run_id}`} className="underline">See full run</Link>
@@ -294,7 +315,9 @@ export default function ChatPage() {
                     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
                   }}
                 />
-                <Button disabled={busy || answering || uploading || !message.trim()} onClick={send}>Send</Button>
+                {answering
+                  ? <Button variant="danger" onClick={stop}>Stop</Button>
+                  : <Button disabled={busy || uploading || !message.trim()} onClick={() => send()}>Send</Button>}
               </div>
             </>
           )}

@@ -80,7 +80,7 @@ Scores from `jd_matcher` and `answer_scorer` are guides for practice, not result
 | Frontend | Next.js, React, TypeScript, Tailwind CSS, Recharts |
 | Backend | FastAPI, SQLAlchemy, APScheduler |
 | Agent loop | LangGraph |
-| Language model | Groq API (default `llama-3.3-70b-versatile`) |
+| Language model | Groq API (default `openai/gpt-oss-120b`, falls back to `openai/gpt-oss-20b` when busy) |
 | Embeddings | `all-MiniLM-L6-v2` (384 dimensions) through fastembed |
 | Database | PostgreSQL with pgvector |
 | Cache and limits | Redis (optional, falls back to memory) |
@@ -178,7 +178,7 @@ Deploy in this order: Groq, Neon, Render, Vercel, then add `CORS_ORIGINS` on Ren
 
 - Render sleeps after about 15 minutes without traffic. The scheduler does not fire while it sleeps.
 - Files saved on Render's free disk, such as uploaded CSVs, are lost on restart. Knowledge-base documents are safe because they live in the database.
-- Groq's free plan has daily and per-minute limits. If you reach them, wait, or set `GROQ_MODEL` to a smaller model such as `llama-3.1-8b-instant`.
+- Groq's free plan has daily and per-minute limits. If the main model reaches its limit, the agent tries `GROQ_FALLBACK_MODEL` once (Groq counts limits per model). If both are busy, wait a minute.
 
 More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
@@ -191,7 +191,8 @@ More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | `JWT_SECRET` | Secret for login tokens, at least 32 characters. If missing, a random one is used and everyone is logged out on restart | random |
 | `JWT_EXPIRE_HOURS` | How long a login lasts | `24` |
 | `GROQ_API_KEY` | Your Groq API key (required) | empty |
-| `GROQ_MODEL` | Model the agents use | `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Model the agents use | `openai/gpt-oss-120b` |
+| `GROQ_FALLBACK_MODEL` | Model tried once when the main one is busy or Groq has a server problem (empty = off) | `openai/gpt-oss-20b` |
 | `CORS_ORIGINS` | Website addresses allowed to call the API directly (comma separated) | empty |
 | `DISABLE_CODE_TOOL` | Set to `1` to turn off the `code` and `test_runner` tools on a public server | off |
 | `DB_CONNECT_TIMEOUT` | Seconds to wait for the database (free databases need time to wake up) | `15` |
