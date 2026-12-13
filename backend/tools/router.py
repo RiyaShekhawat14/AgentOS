@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from backend.auth.deps import get_current_user
 from backend.db.models import Agent, User
 from backend.db.session import get_db
+from backend.tools import stored_files
 from backend.tools.base import agent_data_dir
 
 router = APIRouter(prefix="/agents/{agent_id}/files", tags=["files"])
@@ -34,6 +35,7 @@ def _safe_name(raw: str | None) -> str:
 @router.get("")
 def list_files(agent_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _owned_agent(agent_id, user, db)
+    stored_files.sync(db, agent_id)
     folder = agent_data_dir(agent_id)
     files = sorted(f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in ALLOWED_TYPES) \
         if folder.is_dir() else []
@@ -51,6 +53,7 @@ async def upload_file(agent_id: int, file: UploadFile = File(...),
     folder = agent_data_dir(agent_id)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / name).write_bytes(data)
+    stored_files.save(db, agent_id, name, data)
     return {"name": name, "size": len(data)}
 
 
@@ -58,6 +61,7 @@ async def upload_file(agent_id: int, file: UploadFile = File(...),
 def download_file(agent_id: int, name: str, user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)):
     _owned_agent(agent_id, user, db)
+    stored_files.sync(db, agent_id)
     path = agent_data_dir(agent_id) / _safe_name(name)
     if not path.is_file():
         raise HTTPException(404, "File not found")
@@ -68,8 +72,10 @@ def download_file(agent_id: int, name: str, user: User = Depends(get_current_use
 def delete_file(agent_id: int, name: str, user: User = Depends(get_current_user),
                 db: Session = Depends(get_db)):
     _owned_agent(agent_id, user, db)
+    stored_files.sync(db, agent_id)
     path = agent_data_dir(agent_id) / _safe_name(name)
     if not path.is_file():
         raise HTTPException(404, "File not found")
     path.unlink()
+    stored_files.remove(db, agent_id, path.name)
     return {"ok": True}
