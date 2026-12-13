@@ -6,7 +6,7 @@
 
 | | Link |
 | --- | --- |
-| Website | https://agentos-frontend-olive.vercel.app |
+| Website | https://agent-os-kappa-green.vercel.app |
 | API | https://agentos-backend-t616.onrender.com |
 | API docs (try every endpoint) | https://agentos-backend-t616.onrender.com/docs |
 
@@ -23,7 +23,8 @@ Built by **Riya Shekhawat** and **Khushi Akhar** (B.E. AI & Data Science, MBM Un
 3. The agent loads its instructions, its memory and the most relevant parts of your documents.
 4. It writes a short plan, then repeats: **choose a tool, check the permission, run it, read the result**.
 5. Every tool has a permission: `auto` (runs now), `ask` (waits for you to **Approve** or **Reject**) or `blocked` (never runs).
-6. It gives a final answer and saves a short memory of the run.
+6. If it used tools, it **checks its own answer** once against the task and the tool results, and fixes it if something is wrong or missing.
+7. It gives a final answer and saves a short memory of the run.
 
 You watch every step live, and you can stop a run at any time. Each run is limited to 8 tool calls and 300 seconds (time spent waiting for you is not counted).
 
@@ -42,7 +43,9 @@ You watch every step live, and you can stop a run at any time. Each run is limit
 | **Resume tailor** | Match a resume with a job description, then rewrite it for that job and download a .docx. Skills or claims that are not in the original resume are removed. |
 | **Interview coach** | Practice questions by topic or written for a job description, one at a time, with a score out of 10, missed points, a sample answer and a session summary. |
 | **Chat** | Talk to an agent in a conversation. Each message is a normal run (tools, approvals, limits), sent with the last few turns as context. Shows each tool step live, lets you approve a step right in the chat, and attach a file (📎) for the agent's tools. |
-| **Agent templates** | Ready-made agents (Placement Coach, Marketing Agent, Code Helper, Research Assistant) that fill the New agent form with instructions and the right tools. Tools turned off on the server are greyed out. |
+| **Multi-agent teams** | An agent with the `ask_agent` tool (for example the Team Lead template) can give part of a task to your other agents. Each helper works in its own run with its own tools and approvals, and its steps show in the chat. A helper cannot ask a third agent, and stopping the lead stops its helper. |
+| **Self-check** | Before a final answer that used tools goes out, the agent checks it against the task and the tool results and gets one chance to fix it. Shown as a Self-check step. Turn off with `AGENT_VERIFY=0`. |
+| **Agent templates** | Ready-made agents (Placement Coach, Marketing Agent, Code Helper, Research Assistant, Team Lead) that fill the New agent form with instructions and the right tools. Tools turned off on the server are greyed out. |
 | **Marketing emails** | Mailing lists (only people who agreed), and an agent on a schedule writes the email every day. It waits in the Outbox until you approve, edit or reject it. Every email has an unsubscribe link. |
 | **Login and safety limits** | JWT login, bcrypt passwords, logout that revokes the token, login attempt limits, run caps. |
 
@@ -70,7 +73,16 @@ Career tools (resume, interview prep, coding practice):
 | `github_reader` | Reads a public GitHub repository: description, files, README or one file | auto |
 | `queue_email` | Writes a marketing email for a mailing list into the Outbox. Nothing is sent until you approve it on the Marketing page | auto |
 
-Upload resumes, job descriptions and notes on the agent page (Files: .csv, .pdf, .docx, .txt, .md, up to 5 MB).
+Documents, files and teamwork:
+
+| Tool | What it does | Default permission |
+| --- | --- | --- |
+| `document_reader` | Reads an uploaded PDF, Word, text or Markdown file so the agent can summarise it | auto |
+| `pdf_export` | Saves a summary or report as a PDF in the agent's files | ask |
+| `code_file` | Saves code as a file to download (.py, .js, .java, .sql...). It is never run | ask |
+| `ask_agent` | Gives part of the task to another of your agents and returns its answer. The helper still asks before its own risky tools | auto |
+
+Upload resumes, job descriptions and notes on the agent page (Files: .csv, .pdf, .docx, .txt, .md and code files, up to 5 MB).
 Scores from `jd_matcher` and `answer_scorer` are guides for practice, not results of a real hiring system.
 
 ## Tech stack
@@ -203,6 +215,7 @@ More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_STARTTLS` | SMTP server, when `EMAIL_PROVIDER=smtp` (port 465 uses SSL). Render's free plan blocks SMTP ports | – / `587` / – / – / `1` |
 | `PUBLIC_API_URL` | Public address of this API, used in unsubscribe links | `http://localhost:8000` |
 | `AGENT_MAX_STEPS` | Tool calls allowed per run | `8` |
+| `AGENT_VERIFY` | Self-check of answers that used tools (`0` turns it off) | `1` |
 | `AGENT_RUN_TIMEOUT` | Seconds allowed per run | `300` |
 | `MAX_PARALLEL_MODEL_CALLS` | Model calls at the same time (runs waiting for you do not count) | `2` |
 | `MAX_ACTIVE_RUNS_PER_USER` / `MAX_ACTIVE_RUNS` | Runs in progress per user / in total before new ones get "try again" | `3` / `20` |
