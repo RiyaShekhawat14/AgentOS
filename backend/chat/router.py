@@ -46,6 +46,27 @@ def _owned_chat(db: Session, chat_id: int, user: User) -> Chat:
     return chat
 
 
+def _live_steps(db: Session, run_id: int, steps: list[Step]) -> list[dict]:
+    """Tool steps and self-checks of the run. A teammate agent's steps (ask_agent) follow its step,
+    with their own run_id, so their approvals can be answered from the chat too."""
+    out = []
+    for s in steps:
+        if s.type == "verify":
+            out.append({"id": s.id, "run_id": run_id, "tool": "self_check", "status": s.status, "ms": s.ms})
+        if s.type != "tool" or not s.tool:
+            continue
+        out.append({"id": s.id, "run_id": run_id, "tool": s.tool, "status": s.status, "ms": s.ms,
+                    **({"agent": (s.output or {}).get("agent")} if s.tool == "ask_agent" else {})})
+        child_id = (s.output or {}).get("run_id") if s.tool == "ask_agent" else None
+        if child_id:
+            child = db.scalars(select(Step).where(Step.run_id == child_id, Step.type.in_(("tool", "verify")))
+                               .order_by(Step.id)).all()
+            out += [{"id": c.id, "run_id": child_id, "tool": c.tool if c.type == "tool" else "self_check",
+                     "status": c.status, "ms": c.ms, "helper": (s.output or {}).get("agent")}
+                    for c in child if c.tool or c.type == "verify"]
+    return out
+
+
 def _turn_json(db: Session, turn: ChatTurn) -> dict:
     run = db.get(Run, turn.run_id)
     steps = db.scalars(select(Step).where(Step.run_id == turn.run_id).order_by(Step.id)).all()
@@ -54,8 +75,7 @@ def _turn_json(db: Session, turn: ChatTurn) -> dict:
             "status": detail.get("status"), "reply": detail.get("result"), "error": detail.get("error"),
             "tools": [s.tool for s in steps if s.type == "tool" and s.tool],
             # what the agent is doing, for the live view in the chat
-            "steps": [{"id": s.id, "tool": s.tool, "status": s.status, "ms": s.ms}
-                      for s in steps if s.type == "tool" and s.tool],
+            "steps": _live_steps(db, turn.run_id, steps),
             "created": turn.created.isoformat() if turn.created else None}
 
 
