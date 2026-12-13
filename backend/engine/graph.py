@@ -270,7 +270,7 @@ class RunEngine:
         action = state["action"]
         tool, args = action["tool"].strip(), action.get("args") or {}
         t0 = self.clock()
-        result = run_tool(tool, args, self.agent.id)
+        result = run_tool(tool, args, self.agent.id, db=self.db)
         step = self.db.get(Step, state["step_id"])
         step.status = "done" if result["ok"] else "failed"
         step.output = {**result, "thought": action.get("thought")}
