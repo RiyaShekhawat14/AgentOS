@@ -8,8 +8,11 @@ type AgentFile = { name: string; size: number };
 const formatSize = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-/** Files the agent's tools can read: CSV data, resumes, job descriptions, notes (max 5 MB each). */
-export function AgentFiles({ agentId }: { agentId: number }) {
+/** Files the agent's tools can read: CSV data, resumes, job descriptions, notes (max 5 MB each).
+ *  `embedded` fits it inside another form (Schedule); `onUse` adds a "Use in task" button. */
+export function AgentFiles({ agentId, embedded = false, onUse }: {
+  agentId: number; embedded?: boolean; onUse?: (name: string) => void;
+}) {
   const [files, setFiles] = useState<AgentFile[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,11 +76,13 @@ export function AgentFiles({ agentId }: { agentId: number }) {
   }
 
   return (
-    <section className="mt-8 max-w-2xl card p-6">
-      <h2 className="font-semibold">Files</h2>
+    <section className={embedded ? "rounded-xl border border-gray-200 p-4" : "mt-8 max-w-2xl card p-6"}>
+      <h2 className={embedded ? "text-sm font-semibold" : "font-semibold"}>{embedded ? "This agent's files" : "Files"}</h2>
       <p className="mb-4 mt-1 text-sm text-gray-500">
-        CSV files for the CSV reader, and resumes, job descriptions or notes (.pdf, .docx, .txt, .md) for the
-        resume and interview tools. Up to 5 MB each. Resumes made by Resume Export appear here too.
+        {embedded
+          ? "Upload a CSV or document here, then name it in the task. Each scheduled run can read these files."
+          : `CSV files for the CSV reader, and resumes, job descriptions or notes (.pdf, .docx, .txt, .md) for the
+        resume and interview tools. Up to 5 MB each. Resumes made by Resume Export appear here too.`}
       </p>
 
       {error && <p className="mb-3 text-sm text-clay-600">{error}</p>}
@@ -91,6 +96,7 @@ export function AgentFiles({ agentId }: { agentId: number }) {
                 {f.name} <span className="text-gray-400">({formatSize(f.size)})</span>
               </span>
               <span className="flex shrink-0 gap-2">
+                {onUse && <Button variant="secondary" onClick={() => onUse(f.name)}>Use in task</Button>}
                 <Button variant="secondary" onClick={() => download(f.name)}>Download</Button>
                 <Button variant="danger" onClick={() => remove(f.name)}>Delete</Button>
               </span>
