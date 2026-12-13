@@ -15,7 +15,7 @@ router = APIRouter(prefix="/agents/{agent_id}/files", tags=["files"])
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 # CSV for the CSV reader; resumes, job descriptions and notes for the career tools.
-ALLOWED_TYPES = (".csv", ".pdf", ".docx", ".txt", ".md")
+ALLOWED_TYPES = stored_files.FILE_TYPES
 
 
 def _owned_agent(agent_id: int, user: User, db: Session) -> Agent:
@@ -28,7 +28,7 @@ def _owned_agent(agent_id: int, user: User, db: Session) -> Agent:
 def _safe_name(raw: str | None) -> str:
     name = re.sub(r"[^A-Za-z0-9._ -]", "_", Path(raw or "").name).strip()
     if Path(name).suffix.lower() not in ALLOWED_TYPES or len(name) <= len(Path(name).suffix):
-        raise HTTPException(400, "Only .csv, .pdf, .docx, .txt and .md files are allowed")
+        raise HTTPException(400, "Only .csv, .pdf, .docx, .txt, .md and code files are allowed")
     return name
 
 

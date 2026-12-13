@@ -15,6 +15,8 @@ from backend.tools.base import ToolContext, ToolError
 
 DOCUMENT_TYPES = (".pdf", ".docx", ".txt", ".md")
 MAX_TEXT = 60_000  # characters kept from one document
+# Code files the code_file tool may save (text only; nothing in the agent's files is ever run).
+CODE_TYPES = (".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".c", ".cpp", ".html", ".css", ".sql", ".json", ".sh")
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -146,3 +148,12 @@ def build_docx(title: str, subtitle: str, sections: list[tuple[str, list[str]]])
         z.writestr("_rels/.rels", _RELS)
         z.writestr("word/document.xml", document)
     return out.getvalue()
+
+
+def unique_name(ctx: ToolContext, raw, suffix: str, default: str) -> str:
+    """A safe file name with this suffix that does not overwrite a file already in the agent's folder."""
+    stem = re.sub(r"[^A-Za-z0-9_ -]", "", Path(str(raw or "")).stem).strip()[:60] or default
+    name, n = f"{stem}{suffix}", 2
+    while (ctx.data_dir / name).exists():
+        name, n = f"{stem}-{n}{suffix}", n + 1
+    return name
