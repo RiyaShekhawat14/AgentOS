@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.auth.deps import get_current_user
 from backend.db.models import Contact, OutboxEmail, User
 from backend.db.session import get_db
+from backend.engine.llm import LLMError
 from backend.marketing import mailer, service
 
 router = APIRouter(tags=["marketing"])
@@ -27,6 +28,16 @@ class ImportIn(BaseModel):
     list_name: str
     lines: str = Field(max_length=50_000)  # one "email, name" per line
     consent: bool = False
+
+
+class ComposeIn(BaseModel):
+    list_name: str
+    subject: str = Field(min_length=1, max_length=service.MAX_SUBJECT)
+    body: str = Field(min_length=1, max_length=service.MAX_BODY)
+
+
+class DraftIn(BaseModel):
+    brief: str = Field(min_length=3, max_length=1000)
 
 
 class EditIn(BaseModel):
@@ -116,6 +127,24 @@ def outbox(db: Session = Depends(get_db), user: User = Depends(get_current_user)
     items = db.scalars(select(OutboxEmail).where(OutboxEmail.user_id == user.id)
                        .order_by(OutboxEmail.id.desc()).limit(100)).all()
     return [_email_json(e) for e in items]
+
+
+@router.post("/marketing/outbox", status_code=201)
+def compose(body: ComposeIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """An email the user wrote. Like an agent's email, it waits in the Outbox until approved."""
+    try:
+        return _email_json(service.queue(db, user.id, None, None, body.list_name, body.subject, body.body))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/marketing/draft")
+async def draft(body: DraftIn, user: User = Depends(get_current_user)):
+    """Ask the model for a first draft; the user edits it before saving."""
+    try:
+        return await run_in_threadpool(service.draft, body.brief)
+    except (LLMError, ValueError) as e:
+        raise HTTPException(502, str(e))
 
 
 @router.patch("/marketing/outbox/{email_id}")

@@ -8,6 +8,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.db.models import Contact, OutboxEmail
+from backend.engine.llm import get_llm
+from backend.engine.prompts import parse_json
 from backend.marketing import mailer
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
@@ -76,6 +78,25 @@ def queue(db: Session, user_id: int, agent_id: int | None, run_id: int | None, l
     db.commit()
     db.refresh(item)
     return item
+
+
+DRAFT_PROMPT = """Write a short, friendly marketing email from this brief:
+{brief}
+
+Rules: plain text, no Markdown. Start the body with "Hi {{name}}," ({{name}} is filled in for each person).
+Keep it under 150 words and end with a short sign-off. Use only facts from the brief: never invent
+discount codes, prices, dates, links, phone numbers or shop names. Where one is needed, leave it out.
+Reply with JSON only: {{"subject": "...", "body": "..."}}"""
+
+
+def draft(brief: str, llm=None) -> dict:
+    """An email the user can edit before saving it to the Outbox. Nothing is sent or saved here."""
+    reply = parse_json((llm or get_llm()).chat([{"role": "user", "content": DRAFT_PROMPT.format(brief=brief)}])) or {}
+    subject = str(reply.get("subject") or "").replace("**", "").strip()[:MAX_SUBJECT]
+    body = str(reply.get("body") or "").replace("**", "").strip()[:MAX_BODY]
+    if not subject or not body:
+        raise ValueError("The model did not write a usable email. Try again or write it yourself.")
+    return {"subject": subject, "body": body}
 
 
 def unsubscribe_url(token: str) -> str:
