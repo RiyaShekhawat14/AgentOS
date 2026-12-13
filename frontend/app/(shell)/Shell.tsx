@@ -204,7 +204,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="relative min-w-0 flex-1 overflow-x-hidden">
+      <main className="relative min-w-0 flex-1 overflow-x-clip">
         {/* Alerts bell: in the top bar on phones, above the page on larger screens. */}
         <div className="fixed right-16 top-2 z-40 lg:absolute lg:right-10 lg:top-5">
           <Alerts />

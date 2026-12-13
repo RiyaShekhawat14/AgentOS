@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.approval.policy import DEFAULT_MODES
 from backend.auth.deps import get_current_user
 from backend.db.models import Agent, Run, Step, User
 from backend.db.session import get_db
@@ -45,8 +46,9 @@ def _tool_events(run: Run, agent: Agent, step: Step, at: datetime) -> list[dict]
     out = step.output or {}
     error = out.get("error") or ""
     events = []
-    asked = step.status == "waiting_approval" or (
-        (agent.permissions or {}).get(step.tool) == "ask" and step.status != "blocked")
+    # The owner's setting, or the tool's default when the owner chose nothing (e.g. resume_export asks).
+    mode = (agent.permissions or {}).get(step.tool, DEFAULT_MODES.get(step.tool))
+    asked = step.status == "waiting_approval" or (mode == "ask" and step.status != "blocked")
     if asked:
         events.append(_event(run, agent, at, "approval", "warning",
                              f"Asked for your approval to use {step.tool}", step=step, approx=True,

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { AuditEvent, AuditKind, AuditLevel, LEVEL_STYLE } from "@/lib/audit";
 import { parseUtc } from "@/lib/runs";
+import { plainText } from "@/components/Markdown";
 
 const FILTERS: { id: string; label: string; level?: AuditLevel; kind?: AuditKind }[] = [
   { id: "all", label: "All" },
@@ -148,7 +149,7 @@ export default function AuditPage() {
                         {e.ms ? <span className="text-xs text-gray-400">{e.ms < 1000 ? `${e.ms} ms` : `${(e.ms / 1000).toFixed(1)} s`}</span> : null}
                       </span>
                       <span className="block truncate text-sm text-gray-500">{e.agent} · Run #{e.run_id} · {e.task}</span>
-                      {e.detail && <span className={`mt-0.5 block text-sm ${open ? "" : "truncate"} ${e.level === "error" ? "text-clay-700" : "text-gray-700"}`}>{e.detail}</span>}
+                      {e.detail && <span className={`mt-0.5 block text-sm ${open ? "" : "truncate"} ${e.level === "error" ? "text-clay-700" : "text-gray-700"}`}>{plainText(e.detail)}</span>}
                     </span>
                     <span className={`mt-1 text-gray-400 transition-transform ${open ? "rotate-90" : ""}`}>&rsaquo;</span>
                   </button>
